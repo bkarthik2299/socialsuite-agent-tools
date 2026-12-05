@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm --prefix mcp/socialsuite ci",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm test && npm --prefix mcp/socialsuite audit --omit=dev --audit-level=moderate",
+  "outputDirectory": "public",
   "functions": { "api/index.js": { "maxDuration": 300, "includeFiles": "mcp/socialsuite/dist/**" } },
   "regions": ["sin1"],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
