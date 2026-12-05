@@ -61,6 +61,15 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     const [alice, bob] = await Promise.all([connect('ss_read_alice'), connect('ss_write_bob')]);
     const [a, b] = await Promise.all([tool(alice, 'whoami'), tool(bob, 'whoami')]);
     assert.equal(data(a).identity, 'Bearer ss_read_alice'); assert.equal(data(b).identity, 'Bearer ss_write_bob');
+    const slowBody = JSON.stringify({ jsonrpc: '2.0', id: 99, method: 'tools/call', params: { name: 'socialsuite_whoami', arguments: {} } });
+    const slow = await new Promise((resolve, reject) => {
+      const req = request(base+'/mcp', { method: 'POST', headers: { Authorization: 'Bearer ss_read_alice', 'Content-Type':'application/json', Accept:'application/json, text/event-stream', 'Mcp-Protocol-Version':'2025-11-25' } }, res => {
+        const chunks=[]; res.on('data',chunk=>chunks.push(chunk)); res.on('end',()=>resolve(JSON.parse(Buffer.concat(chunks))));
+      });
+      req.on('error',reject); req.write(slowBody.slice(0,10));
+      setTimeout(()=>req.end(slowBody.slice(10)),100);
+    });
+    assert.equal(data(slow.result).identity,'Bearer ss_read_alice','A body arriving after authentication must retain the correct caller credential');
     assert.equal((await tool(alice, 'ensure_project', { name: 'Test' })).isError, true);
     assert.equal(data(await tool(bob, 'ensure_project', { name: 'Test' })).identity, 'Bearer ss_write_bob');
     unavailable = true;

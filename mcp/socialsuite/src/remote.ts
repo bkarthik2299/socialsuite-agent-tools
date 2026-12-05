@@ -47,7 +47,8 @@ export function createRemoteApp(options: RemoteOptions) {
       const apiKey = token.startsWith('ssm_') ? (await options.oauth?.credential(token))?.apiKey : token;
       if (!apiKey) { unauthorized(); return; }
       await validateApiKey(apiKey);
-      requestContext.run({ apiKey, remote: true }, () => next());
+      res.locals.socialsuiteApiKey = apiKey;
+      next();
     } catch (error) {
       if (error instanceof InvalidTokenError || (error instanceof AgentApiError && [401, 403].includes(error.status))) { unauthorized(); }
       else { res.status(503).json({ error: 'SocialSuite authentication service is temporarily unavailable.' }); }
@@ -58,8 +59,12 @@ export function createRemoteApp(options: RemoteOptions) {
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on('close', () => { void server.close().catch(() => {}); });
     try {
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
+      // Establish context after body parsing. Slow request-body events can run
+      // on async resources created before authentication, outside its context.
+      await requestContext.run({ apiKey: res.locals.socialsuiteApiKey, remote: true }, async () => {
+        await server.connect(transport);
+        await transport.handleRequest(req, res, req.body);
+      });
     } catch {
       if (!res.headersSent) res.status(500).json({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'MCP request failed.' } });
     }
