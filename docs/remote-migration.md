@@ -1,10 +1,10 @@
 # Remote MCP migration
 
-Status: release candidate. Supabase infrastructure is installed and verified. Separate production/preview Vercel secrets are configured. The protected preview has passed hosted readiness and OAuth discovery checks; production and client rollout remain gated on verification. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
+Status: MCP 0.9.1 / skill 1.8.0 is deployed at `https://socialsuite-mcp.vercel.app/mcp`. Production readiness, OAuth discovery and unauthenticated denial checks pass. Existing user configurations remain unchanged; real-account and commercial-client pilots are required before migrating those users. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
 
 ## Feature baseline
 
-This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. It was checked against application main `023db95` (app PR #175). The candidate is MCP 0.9.0 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
+This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. It was checked against application main `023db95` (app PR #175). The remote release is MCP 0.9.1 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
 
 The contract check now verifies discovery for all 92 direct Agent API dispatch routes, Image Studio routes, Analytics AI, and all delegated Super AI / Analytics / Reports actions. It checks connected Reports, arbitrary catalog metrics, keyword comparisons, SEO snapshot dates, layout, formulas, attachment limits and permission annotations. The existing workflow tests also cover collaborative note links, Analytics AI receipts, deadlines, local signed uploads and report revision conflicts.
 
@@ -42,7 +42,7 @@ The database migration is `supabase/migrations/20261205133001_remote_mcp_oauth_s
 
 Configure these server-only environment variables on the separate `socialsuite-mcp` Vercel project, with distinct values for preview and production:
 
-- `SOCIALSUITE_MCP_PUBLIC_URL`: explicit canonical HTTPS origin for that environment.
+- `SOCIALSUITE_MCP_PUBLIC_URL`: stable canonical HTTPS origin for production. Branch previews derive their origin from Vercel's trusted `VERCEL_BRANCH_URL` system variable so new branches require no manual OAuth URL changes.
 - `SOCIALSUITE_MCP_STORAGE_URL`: the existing Supabase API origin.
 - `SOCIALSUITE_MCP_STORAGE_PUBLISHABLE_KEY`: the public Supabase gateway key.
 - `SOCIALSUITE_MCP_STORAGE_NAMESPACE`: the environment's provisioned MCP namespace.
@@ -129,3 +129,9 @@ Existing `npm start`, entrypoint paths, `.env` configuration and backend contrac
 6. Verify `/readyz`, release versions, authentication and the changed workflow. Existing users keep the same endpoint and credentials; clients may need to reload discovery when tool schemas change. Guides are fetched from the matching deployed release.
 
 Code and guidance ship together; no separate skill-copy release is needed for remote clients. Do not rotate infrastructure secrets during routine updates. Keep database changes additive and backward compatible so a Vercel rollback can restore the preceding server release without disconnecting users.
+
+## Production verification
+
+Run `npm run smoke:remote` from `mcp/socialsuite` after deployment. Without a credential it checks readiness, OAuth discovery and the authentication challenge. With `SOCIALSUITE_API_KEY` or `SOCIALSUITE_MCP_ACCESS_TOKEN`, it also connects through the MCP SDK, discovers tools, reads identity and fetches the current guide. It never edits app data or spends credits, and it reports clearly when account checks were not run.
+
+The same SQL migration is recorded in the application repository to keep its production migration history aligned. The isolated MCP schema is not reapplied during ordinary Vercel builds.

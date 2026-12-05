@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+const endpoint = new URL(process.argv[2] || 'https://socialsuite-mcp.vercel.app/mcp');
+if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== '/mcp') throw new Error('Provide an HTTPS /mcp endpoint without embedded credentials.');
+const origin = endpoint.origin;
+const health = await fetch(origin + '/healthz'); assert.equal(health.status, 200);
+const version = await health.json(); assert.equal(version.oauth, true);
+const ready = await fetch(origin + '/readyz'); assert.equal(ready.status, 200); assert.equal((await ready.json()).ready, true);
+const denied = await fetch(endpoint, { method: 'POST', redirect: 'manual' }); assert.equal(denied.status, 401);
+assert.ok(denied.headers.get('www-authenticate')?.includes('/.well-known/oauth-protected-resource/mcp'));
+const metadata = await (await fetch(origin + '/.well-known/oauth-protected-resource/mcp')).json();
+assert.equal(metadata.resource, endpoint.href);
+const authorization = await (await fetch(origin + '/.well-known/oauth-authorization-server')).json();
+assert.ok(authorization.code_challenge_methods_supported.includes('S256'));
+assert.ok(authorization.grant_types_supported.includes('refresh_token'));
+const credential = process.env.SOCIALSUITE_API_KEY || process.env.SOCIALSUITE_MCP_ACCESS_TOKEN;
+let toolCount;
+if (credential) {
+  const client = new Client({ name: 'socialsuite-release-verification', version: '1.0.0' });
+  try {
+    await client.connect(new StreamableHTTPClientTransport(endpoint, { requestInit: { headers: { Authorization: `Bearer ${credential}` } } }));
+    toolCount = (await client.listTools()).tools.length;
+    for (const [name,args] of [['socialsuite_whoami',{}],['socialsuite_get_workflow_guide',{topic:'overview'}]]) {
+      const result=await client.callTool({name,arguments:args});
+      assert.ok(!result.isError, `${name} failed`);
+    }
+  } finally { await client.close(); }
+}
+console.log(JSON.stringify({ endpoint:endpoint.href, connectorVersion:version.connectorVersion, skillVersion:version.skillVersion, ready:true, oauthDiscovery:true, unauthenticatedRequestsDenied:true, accountToolChecks:credential?'passed':'not run; set SOCIALSUITE_API_KEY or SOCIALSUITE_MCP_ACCESS_TOKEN', toolCount },null,2));
