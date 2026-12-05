@@ -20,7 +20,7 @@ For local HTTP development after installing/building:
 npm run start:remote
 ```
 
-It binds to `127.0.0.1:3000`; callers must supply their own Agent API key in an Authorization Bearer header. It never falls back to the process's local key for remote callers. OAuth requires the explicitly configured development auth store. Production Vercel requires shared durable OAuth storage; the development file store must not be used there. Never expose a test server as production.
+It binds to `127.0.0.1:3000`; callers must supply their own Agent API key in an Authorization Bearer header. It never falls back to the process's local key for remote callers. OAuth requires the explicitly configured development auth store. Production Vercel uses the existing Supabase project through the isolated MCP storage interface; the development file store must not be used there. Hosted deployment and user migration remain gated on configuration and end-to-end verification. Never expose a test server as production.
 
 ## Install
 

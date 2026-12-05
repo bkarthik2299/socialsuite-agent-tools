@@ -1,6 +1,6 @@
 # Remote MCP migration
 
-Status: implementation branch, not a published remote endpoint. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
+Status: implementation branch, not a published remote endpoint. Supabase infrastructure is installed and verified; Vercel credential configuration and hosted verification are pending. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
 
 ## Feature baseline
 
@@ -32,7 +32,27 @@ Remote clients can send an Agent API key in the Authorization Bearer header. OAu
 
 Access tokens last one hour; grants last 30 days. Revoking a grant invalidates its access and refresh tokens. Revoking the underlying API key or removing membership also blocks subsequent requests because the backend is checked each time. OAuth stored data is encrypted with a stable deployment secret. Preserve that secret and durable storage across releases; changing it requires reconnection.
 
-`AuthStore` is only a local-development persistent-file implementation. It is not suitable for Vercel functions. Hosted deployment requires shared durable storage with atomic single-use consumption, TTL cleanup and distributed rate limiting. Production and preview must use separate data namespaces and encryption secrets.
+`AuthStore` is only a local-development persistent-file implementation. It is not suitable for Vercel functions. Hosted deployment uses `SupabaseCredentialStore` and the isolated `mcp_private` schema in the existing SocialSuite Supabase project. `DELETE RETURNING` atomically consumes single-use records, a database counter rate-limits requests across Vercel instances, and a bounded cron job removes expired records. Production and preview use separate namespaces, storage credentials and encryption secrets. Stored ciphertext is bound to its namespace and record ID using AES-GCM authenticated data.
+
+## Supabase deployment configuration
+
+The database migration is `supabase/migrations/20261205133001_remote_mcp_oauth_storage.sql`; its version matches the installed migration history. This repository owns these MCP infrastructure objects. Existing application migrations and tables are untouched.
+
+`mcp_private.environments` contains only namespace credential hashes; records contain encrypted values and hashed identifiers. RLS is enabled with no public table policies, and table grants are revoked from browser roles. A narrow public invoker RPC delegates to a private definer function that verifies the namespace storage credential on every operation. That definer is needed solely for access to these isolated infrastructure tables; the hosted MCP never receives a Supabase service-role key. The publishable key alone cannot access MCP records. Never expose `mcp_private` through the Data API schema configuration.
+
+Configure these server-only environment variables on the separate `socialsuite-mcp` Vercel project, with distinct values for preview and production:
+
+- `SOCIALSUITE_MCP_PUBLIC_URL`: explicit canonical HTTPS origin for that environment.
+- `SOCIALSUITE_MCP_STORAGE_URL`: the existing Supabase API origin.
+- `SOCIALSUITE_MCP_STORAGE_PUBLISHABLE_KEY`: the public Supabase gateway key.
+- `SOCIALSUITE_MCP_STORAGE_NAMESPACE`: the environment's provisioned MCP namespace.
+- `SOCIALSUITE_MCP_STORAGE_KEY`: a dedicated 32-byte random hex credential whose hash is registered in the matching namespace.
+- `SOCIALSUITE_AUTH_ENCRYPTION_KEY`: a separate stable 32-byte random hex key.
+- `SOCIALSUITE_MCP_ALLOWED_ORIGINS`: optional exact browser origins. Server-to-server clients can omit Origin.
+
+Keep secrets out of GitHub and client configurations. `api/index.js` exports the stateless Express application through Vercel's Node runtime. `/healthz` reports release versions; `/readyz` additionally verifies the Supabase storage connection. Both fail closed through the shared limiter when storage is unavailable. Keep Vercel near Supabase (`sin1` for the existing Singapore project).
+
+`supabase/tests/remote_mcp_storage.sql` verifies grants, the credential gate, rate limits, single-use consumption and environment isolation in a rolled-back transaction. `scripts/smoke-storage.mjs` verifies the actual REST boundary with disposable MCP-only fixtures, including concurrent redemption from independent store instances. Neither accesses app data. Live checks are explicit; CI uses offline tests and never receives production storage credentials.
 
 ## File handling and Vercel limits
 
@@ -66,8 +86,8 @@ These are setup targets, not claims that every commercial client has been tested
 
 ## Controlled migration
 
-1. Provision a separate Vercel project from this repository. Leave `social-suite-app` and its domains unchanged.
-2. Provision shared OAuth storage and separate preview/production credentials. Set an explicit public HTTPS origin, allowed browser origins and encrypted auth-store secret. Never infer the OAuth issuer from a caller-controlled Host header.
+1. Provision a separate Vercel project from this repository at the repository root (the checked-in `vercel.json` builds the nested connector and rewrites requests to `api/index.js`). Leave `social-suite-app` and its domains unchanged.
+2. Apply the checked-in Supabase migration (already installed on the current SocialSuite project) and provision separate preview/production credentials. Set an explicit public HTTPS origin, allowed browser origins and encrypted auth-store secret. Never infer the OAuth issuer from a caller-controlled Host header.
 3. Deploy the candidate to a stable pilot hostname. Keep deployment protection on internal previews; use the explicit bypass mechanism for automated testing. Public MCP access uses its own application authentication at the final hostname.
 4. Verify unauthenticated 401/discovery, invalid keys, revocation, workspace isolation, read/write gates, guide versions, signed uploads, interrupted paid workflows and maximum supported payload sizes.
 5. Run the client pilot matrix. Do not change active user configurations or run paid workflows without their authorization.
