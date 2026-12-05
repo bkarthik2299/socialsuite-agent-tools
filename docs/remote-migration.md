@@ -1,0 +1,131 @@
+# Remote MCP migration
+
+Status: release candidate. Supabase infrastructure is installed and verified. Separate production/preview Vercel secrets are configured. The protected preview has passed hosted readiness and OAuth discovery checks; production and client rollout remain gated on verification. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
+
+## Feature baseline
+
+This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. It was checked against application main `023db95` (app PR #175). The candidate is MCP 0.9.0 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
+
+The contract check now verifies discovery for all 92 direct Agent API dispatch routes, Image Studio routes, Analytics AI, and all delegated Super AI / Analytics / Reports actions. It checks connected Reports, arbitrary catalog metrics, keyword comparisons, SEO snapshot dates, layout, formulas, attachment limits and permission annotations. The existing workflow tests also cover collaborative note links, Analytics AI receipts, deadlines, local signed uploads and report revision conflicts.
+
+Personal note pins, notification inbox management, the detailed credit Activity log and Vault folder management have app UI implementations but no dedicated Agent API routes at this baseline. The guide now states those boundaries. This transport migration does not add database shortcuts to emulate them or change the production application's permissions.
+
+## Architecture
+
+`createSocialSuiteServer()` owns all tool registration. `api-key-index.ts` remains the local stdio entrypoint at the same path. `remote.ts` provides stateless Streamable HTTP using that same registration. There is no process-wide remote user or default credential: an AsyncLocalStorage context carries each authenticated API key to the existing Agent API.
+
+Every HTTP MCP request validates the underlying API key against `whoami`. Tool execution still goes through the existing backend read/write, membership, workspace and credit checks. OAuth tokens represent grants to those API keys; they are not upstream Supabase tokens. Never configure a shared user API key on the hosted MCP.
+
+The server supports the existing SDK v1 protocol family through 2025-11-25. This change deliberately does not combine the transport migration with a breaking SDK v2 migration. Test actual client protocol compatibility; newer-only clients may need a later compatibility release.
+
+## Skills and updates
+
+Keep full workflow sources in `skills/hermes/socialsuite/` for compatibility with existing installation paths. They are portable content despite the historical folder name. `scripts/build-guides.mjs` packages those files into the server at build time, so a reviewed release contains matching code and guides without runtime GitHub fetches.
+
+`socialsuite_get_workflow_guide` exposes overview, workflows, reports, analytics, super-ai and image-studio topics, their versions and content hashes. Read-only MCP resources expose the same guides. The initialization instructions and `whoami` tool description tell agents to retrieve the relevant guide; resources alone are not assumed to load automatically.
+
+`skills/socialsuite/SKILL.md` is a small optional entrypoint usable by any skill-capable client. It has no copied workflow references and instructs the agent to fetch current guidance. Retain the complete offline skill for older local servers. An already loaded guide does not refresh itself in an active conversation; fetch for each new workflow, and refresh tool discovery after releases that add or change schemas.
+
+## Authentication
+
+Remote clients can send an Agent API key in the Authorization Bearer header. OAuth discovery, dynamic registration, S256 PKCE, authorization-code exchange, rotating refresh tokens and revocation are also implemented using the MCP SDK's auth router. Users explicitly connect a SocialSuite Agent API key through the consent form. The consent form displays which client is connecting and explains the key's permissions. It does not request SocialSuite passwords.
+
+Access tokens last one hour; grants last 30 days. Revoking a grant invalidates its access and refresh tokens. Revoking the underlying API key or removing membership also blocks subsequent requests because the backend is checked each time. OAuth stored data is encrypted with a stable deployment secret. Preserve that secret and durable storage across releases; changing it requires reconnection.
+
+`AuthStore` is only a local-development persistent-file implementation. It is not suitable for Vercel functions. Hosted deployment uses `SupabaseCredentialStore` and the isolated `mcp_private` schema in the existing SocialSuite Supabase project. `DELETE RETURNING` atomically consumes single-use records, a database counter rate-limits requests across Vercel instances, and a bounded cron job removes expired records. Production and preview use separate namespaces, storage credentials and encryption secrets. Stored ciphertext is bound to its namespace and record ID using AES-GCM authenticated data.
+
+## Supabase deployment configuration
+
+The database migration is `supabase/migrations/20261205133001_remote_mcp_oauth_storage.sql`; its version matches the installed migration history. This repository owns these MCP infrastructure objects. Existing application migrations and tables are untouched.
+
+`mcp_private.environments` contains only namespace credential hashes; records contain encrypted values and hashed identifiers. RLS is enabled with no public table policies, and table grants are revoked from browser roles. A narrow public invoker RPC delegates to a private definer function that verifies the namespace storage credential on every operation. That definer is needed solely for access to these isolated infrastructure tables; the hosted MCP never receives a Supabase service-role key. The publishable key alone cannot access MCP records. Never expose `mcp_private` through the Data API schema configuration.
+
+Configure these server-only environment variables on the separate `socialsuite-mcp` Vercel project, with distinct values for preview and production:
+
+- `SOCIALSUITE_MCP_PUBLIC_URL`: explicit canonical HTTPS origin for that environment.
+- `SOCIALSUITE_MCP_STORAGE_URL`: the existing Supabase API origin.
+- `SOCIALSUITE_MCP_STORAGE_PUBLISHABLE_KEY`: the public Supabase gateway key.
+- `SOCIALSUITE_MCP_STORAGE_NAMESPACE`: the environment's provisioned MCP namespace.
+- `SOCIALSUITE_MCP_STORAGE_KEY`: a dedicated 32-byte random hex credential whose hash is registered in the matching namespace.
+- `SOCIALSUITE_AUTH_ENCRYPTION_KEY`: a separate stable 32-byte random hex key.
+- `SOCIALSUITE_MCP_ALLOWED_ORIGINS`: optional exact browser origins. Server-to-server clients can omit Origin.
+
+Keep secrets out of GitHub and client configurations. `api/index.js` exports the stateless Express application through Vercel's Node runtime. `/healthz` reports release versions; `/readyz` additionally verifies the Supabase storage connection. Both fail closed through the shared limiter when storage is unavailable. Keep Vercel near Supabase (`sin1` for the existing Singapore project).
+
+`supabase/tests/remote_mcp_storage.sql` verifies grants, the credential gate, rate limits, single-use consumption and environment isolation in a rolled-back transaction. `scripts/smoke-storage.mjs` verifies the actual REST boundary with disposable MCP-only fixtures, including concurrent redemption from independent store instances. Neither accesses app data. Live checks are explicit; CI uses offline tests and never receives production storage credentials.
+
+## File handling and Vercel limits
+
+The three existing convenience upload tools retain `filePath` for local stdio and additionally accept `fileName` plus `dataBase64`. Remote file paths are always rejected before filesystem access. Studio and task clients can also prepare signed uploads and PUT bytes directly into existing private storage. Report logos are limited to 2 MB.
+
+Vercel has a 4.5 MB function request/response limit. Base64 expands files, so do not send a 10 MB file in one MCP request to Vercel. Use direct signed upload for Studio and tasks. Large prepared Super AI attachment payloads and unusually large tool results require a verified size-safe remote path before those workflows can be migrated. Keep those users on the supported local connector until that path passes end-to-end tests; do not silently drop attachments, downsample files or truncate report data.
+
+## Client setup and verification matrix
+
+Use the actual deployed HTTPS `/mcp` endpoint, never the Agent API URL. No remote endpoint is live until verified.
+
+| Client | Setup path | Required pilot |
+| --- | --- | --- |
+| Claude web/Desktop | Custom remote connector; choose OAuth or supported API-key auth | Discovery, OAuth refresh, a read and an authorized edit |
+| Claude Code | HTTP MCP entry, then authenticate using the client's MCP flow | Reload, preserved server name, upload and rollback |
+| Codex | HTTP MCP URL with OAuth, or `bearer_token_env_var` for an Agent API key | Discovery, read/write scope, optional skill loading |
+| Hermes | Remote HTTP MCP entry; OAuth or bearer key | Reload, prefixes, parallel calls and signed uploads |
+| Perplexity Computer | Custom remote connector using its supported auth mode | Discovery, guide retrieval and a representative workflow |
+| OpenAI API agents | Remote MCP integration with explicit authorization header and tool approvals | Approved tool selection, failures and reconnection |
+| Other MCP clients | Supported Streamable HTTP transport and auth | Test rather than assume resources, skills or file access |
+
+Official client references checked for this change:
+
+- [Claude connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+- [Codex configuration](https://learn.chatgpt.com/docs/config-file/config-reference)
+- [Hermes MCP](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp)
+- [Perplexity remote connectors announcement](https://www.perplexity.ai/changelog/what-we-shipped---march-13-2026)
+- [MCP TypeScript SDK v1](https://ts.sdk.modelcontextprotocol.io/)
+
+These are setup targets, not claims that every commercial client has been tested. Subscription, admin and connector policies vary.
+
+## Controlled migration
+
+1. Provision a separate Vercel project from this repository at the repository root (the checked-in `vercel.json` builds the nested connector and rewrites requests to `api/index.js`). Leave `social-suite-app` and its domains unchanged.
+2. Apply the checked-in Supabase migration (already installed on the current SocialSuite project) and provision separate preview/production credentials. Set an explicit public HTTPS origin, allowed browser origins and encrypted auth-store secret. Never infer the OAuth issuer from a caller-controlled Host header.
+3. Deploy the candidate to a stable pilot hostname. Keep deployment protection on internal previews; use the explicit bypass mechanism for automated testing. Public MCP access uses its own application authentication at the final hostname.
+4. Verify unauthenticated 401/discovery, invalid keys, revocation, workspace isolation, read/write gates, guide versions, signed uploads, interrupted paid workflows and maximum supported payload sizes.
+5. Run the client pilot matrix. Do not change active user configurations or run paid workflows without their authorization.
+6. Migrate small cohorts during a new session, retaining each old configuration and local files. Do not register local and remote servers under duplicate names simultaneously.
+7. Keep backend/tool compatibility for existing local clients. Monitor errors and latency; roll back the hosted release if the pilot regresses.
+8. Announce an eventual local retirement only after every required workflow has a verified remote equivalent. There is no automatic removal or cutoff in this change.
+
+For Claude Code project `.mcp.json` files, the opt-in migration helper defaults to read-only verification. It requires an existing named server, validates the remote identity/guide tools, backs up the exact original config, preserves unrelated entries, writes no API key, and only replaces the entry with `--apply`:
+
+```sh
+node scripts/migrate-claude-code.mjs --config /absolute/path/to/.mcp.json --url https://your-verified-host/mcp
+node scripts/migrate-claude-code.mjs --config /absolute/path/to/.mcp.json --url https://your-verified-host/mcp --apply
+```
+
+Set `SOCIALSUITE_API_KEY` for the verification calls. Complete OAuth in Claude Code after applying; the migration cannot silently authorize a new client. Restore the printed backup to roll back. This helper is intentionally specific to Claude Code's project config; it does not rewrite Codex TOML, Hermes YAML or arbitrary client files.
+
+## Release and rollback
+
+Use GitHub as the source of truth. Require CI on both code and skill changes. Deploy a candidate build, verify it, then promote that same tested build. A skill-only update still builds a release so its guide versions/hashes match the deployed content. Keep previous artifacts available for rollback and leave the durable OAuth schema backward compatible.
+
+Before release:
+
+```sh
+npm ci
+npm test
+npm run check:contract -- /absolute/path/to/current-app-main
+npm audit --omit=dev --audit-level=moderate
+```
+
+Existing `npm start`, entrypoint paths, `.env` configuration and backend contracts remain supported. Rollback of the remote service does not require users to reinstall their skills or rotate their API keys.
+
+## Routine feature and guide releases
+
+1. Pull current `main` and create a feature branch in this repository.
+2. Update MCP tool code and the matching skill references. For app features, run the contract check against the matching current application checkout; deploy additive backend support first when required.
+3. Increment the connector version in `mcp/socialsuite/package.json` and its lockfile, and the skill metadata version when guidance changes. The build reads those versions automatically.
+4. Open a PR. GitHub tests Node 22/24 on Windows and Ubuntu; Vercel builds a protected preview and independently runs the tests plus the dependency audit before accepting a deployment.
+5. Verify the preview, then merge the reviewed PR to `main`. Vercel’s existing Git integration deploys production automatically. A failed build keeps the previous production release serving requests.
+6. Verify `/readyz`, release versions, authentication and the changed workflow. Existing users keep the same endpoint and credentials; clients may need to reload discovery when tool schemas change. Guides are fetched from the matching deployed release.
+
+Code and guidance ship together; no separate skill-copy release is needed for remote clients. Do not rotate infrastructure secrets during routine updates. Keep database changes additive and backward compatible so a Vercel rollback can restore the preceding server release without disconnecting users.

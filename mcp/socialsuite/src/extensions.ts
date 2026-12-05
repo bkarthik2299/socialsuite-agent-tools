@@ -1,7 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod/v4';
-import { readFile, stat } from 'node:fs/promises';
-import { basename, extname, isAbsolute } from 'node:path';
+import { readUpload, uploadInputSchema } from './upload-input.js';
 import { callAgentApi, textResult } from './gateway.js';
 
 const id = z.string().uuid();
@@ -59,23 +58,16 @@ export function registerExtensions(server: McpServer) {
   for (const studio of [true, false]) {
     server.registerTool(studio ? 'socialsuite_upload_studio_image' : 'socialsuite_upload_task_attachment', {
       description: studio
-        ? 'Upload a local PNG/JPEG/WebP (max 10 MB) to private Studio storage; returns path for generation/editing. Does not start a job.'
-        : 'Upload a local task reference (max 10 MB). Returns attachment metadata; call set_task_attachments to attach it to the task.',
+        ? 'Upload a PNG/JPEG/WebP from a local path (stdio) or fileName/dataBase64 (remote) (max 10 MB) to private Studio storage; returns path for generation/editing. Does not start a job.'
+        : 'Upload a task reference from a local path (stdio) or fileName/dataBase64 (remote) (max 10 MB). Returns attachment metadata; call set_task_attachments to attach it to the task.',
       inputSchema: studio
-        ? { filePath: z.string().min(1) }
-        : { filePath: z.string().min(1), taskId: id },
-    }, async (input: { filePath: string; taskId?: string }) => {
-      const filePath = String(input.filePath);
-      if (!isAbsolute(filePath)) throw new Error('filePath must be absolute on the MCP server machine.');
-      const info = await stat(filePath);
-      if (!info.isFile() || info.size <= 0 || info.size > 10 * 1024 * 1024) throw new Error('Choose a nonempty file under 10 MB.');
-      const mimeType = ({ '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' } as Record<string, string>)[extname(filePath).toLowerCase()];
-      if (studio && !mimeType) throw new Error('Choose a PNG, JPG, or WebP image.');
-      const bytes = await readFile(filePath);
-      if (!bytes.length || bytes.length > 10 * 1024 * 1024) throw new Error('File size changed; choose a file under 10 MB.');
+        ? { ...uploadInputSchema }
+        : { ...uploadInputSchema, taskId: id },
+    }, async (input: { filePath?: string; fileName?: string; dataBase64?: string; taskId?: string }) => {
+      const { bytes, name, mimeType } = await readUpload(input, 10 * 1024 * 1024, studio);
       const prepared = await callAgentApi<{ signedUrl: string; path: string; attachment?: unknown }>(
         studio ? 'prepare_studio_upload' : 'prepare_task_attachment_upload',
-        { size: bytes.length, mimeType: mimeType || 'application/octet-stream', ...(studio ? {} : { taskId: input.taskId, name: basename(filePath) }) },
+        { size: bytes.length, mimeType: mimeType || 'application/octet-stream', ...(studio ? {} : { taskId: input.taskId, name }) },
       );
       if (!prepared.signedUrl) throw new Error('Agent API must be updated to support signed uploads.');
       const response = await fetch(prepared.signedUrl, {

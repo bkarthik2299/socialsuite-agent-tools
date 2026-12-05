@@ -1,0 +1,10 @@
+{
+  "name": "socialsuite-remote-mcp-deployment",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix mcp/socialsuite run build",
+    "test": "npm --prefix mcp/socialsuite test"
+  },
+  "engines": { "node": "24.x" }
+}

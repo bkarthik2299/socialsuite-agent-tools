@@ -1,7 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod/v4';
-import { readFile, stat } from 'node:fs/promises';
-import { extname, isAbsolute } from 'node:path';
+import { readUpload, uploadInputSchema } from './upload-input.js';
 import { callAgentApi, textResult } from './gateway.js';
 import { config } from './config.js';
 
@@ -99,17 +98,11 @@ export function registerReports(server: McpServer) {
   tool('reports_revoke', 'Turn off the report’s public preview link. Creating a link again generates a new token.', report, false, true);
   tool('reports_delete', 'Permanently delete a report, its datasets and saved share versions. Obtain explicit confirmation at action time. Use reports_save to remove a block or clear a field.', report, false, true);
   server.registerTool('socialsuite_reports_upload_logo', {
-    description: 'Upload a local PNG/JPG/WebP logo (max 2 MB) for this report. filePath must be absolute on the MCP server machine. Returns a stored logo URL to assign to clientLogo or agencyLogo in reports_save; does not change the report or publish it. Never ask the user for a logo URL.',
-    inputSchema: { ...report, filePath: z.string().min(1) },
+    description: 'Upload a PNG/JPG/WebP logo (max 2 MB). Local stdio accepts filePath; remote clients send fileName and dataBase64. Returns a stored logo URL to assign to clientLogo or agencyLogo in reports_save; does not change the report or publish it. Never ask the user for a logo URL.',
+    inputSchema: { ...report, ...uploadInputSchema },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-  }, async ({ reportId, filePath }) => {
-    if (!isAbsolute(filePath)) throw new Error('filePath must be absolute on the MCP server machine.');
-    const mime = ({ '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' } as Record<string, string>)[extname(filePath).toLowerCase()];
-    if (!mime) throw new Error('Choose a PNG, JPG or WebP logo.');
-    const info = await stat(filePath);
-    if (!info.isFile() || info.size <= 0 || info.size > 2 * 1024 * 1024) throw new Error('Choose a nonempty logo up to 2 MB.');
-    const bytes = await readFile(filePath);
-    if (!bytes.length || bytes.length > 2 * 1024 * 1024) throw new Error('Choose a nonempty logo up to 2 MB.');
+  }, async ({ reportId, ...input }) => {
+    const { bytes, mimeType: mime } = await readUpload(input, 2 * 1024 * 1024, true);
     return textResult(await callAgentApi('reports_upload_logo', { reportId, mime, data: bytes.toString('base64') }));
   });
 }

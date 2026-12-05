@@ -198,6 +198,10 @@ Use:
 
 Do not change organization roles or settings unless the user explicitly asks and the intended user/email/org is unambiguous.
 
+## App features without Agent API routes
+
+Personal note pins, the notification inbox, the detailed credit Activity log, and Password Vault folder management currently use app workflows without dedicated Agent API routes. Do not invent MCP tools or use generic table writes to emulate these private operations. Link the user to the matching app surface. Task edits and comments can trigger notifications through the backend; that does not imply inbox-management support.
+
 ## Password Vault
 
 Use Password Vault tools, not generic table writes:
