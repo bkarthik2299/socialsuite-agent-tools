@@ -39,7 +39,9 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
   const base = `http://127.0.0.1:${http.address().port}`;
   const store = new AuthStore(directory, encryptionKey);
   const oauth = new SocialSuiteOAuth(store, new URL(base));
-  http.on('request', createRemoteApp({ publicUrl: base, oauth }));
+  // The protocol fixture supplies a local limiter explicitly, including when
+  // the build runs inside Vercel. Shared storage limiting is tested separately.
+  http.on('request', createRemoteApp({ publicUrl: base, oauth, rateLimiter: (_req, _res, next) => next() }));
   const clients = [];
   const connect = async key => {
     const client = new Client({ name: 'generic-sdk-client', version: '1.0.0' });
