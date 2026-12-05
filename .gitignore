@@ -6,3 +6,6 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+**/.auth/
+.vercel/
+mcp/socialsuite/src/guide-content.ts

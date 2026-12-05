@@ -1,26 +1,30 @@
 {
   "name": "socialsuite-agent-mcp",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "bin": {
     "socialsuite-hermes-mcp": "./dist/api-key-index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/build-guides.mjs && tsc -p tsconfig.json",
     "start": "node dist/api-key-index.js",
     "dev": "tsx src/api-key-index.ts",
     "smoke": "node dist/smoke.js",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "check:contract": "node --import tsx scripts/check-contract.mjs"
+    "check:contract": "node --import tsx scripts/check-contract.mjs",
+    "start:remote": "node dist/remote-index.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@supabase/supabase-js": "2.119.2",
     "dotenv": "18.0.10",
+    "express": "5.2.1",
+    "express-rate-limit": "8.7.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/express": "5.0.6",
     "@types/node": "26.6.6",
     "tsx": "4.23.15",
     "typescript": "7.0.2"

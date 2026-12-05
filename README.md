@@ -1,12 +1,26 @@
 # SocialSuite Agent Tools
 
-The maintained MCP connector and portable Social Suite skill for Hermes and other MCP-compatible AI clients.
+The maintained MCP connector and portable Social Suite skill for Claude, Codex, Hermes, Perplexity Computer, OpenAI agents and other compatible MCP clients.
 
 [Social Suite](https://www.socialsuite.app/) is an AI-powered workspace for campaign planning, Super AI content, Image Studio, client approvals and marketing analytics. This repository connects agents to those workflows using the account owner's permissions.
 
 **Separate public repository:** https://github.com/bkarthik2299/socialsuite-agent-tools
 
-Connector **0.8.0** exposes **154 tools**, with portable skill **1.7.0**. It uses a SocialSuite Agent API key.
+Candidate connector **0.9.0** exposes **155 tools**, with portable skill **1.8.0**. It uses a SocialSuite Agent API key.
+
+## Remote MCP rollout (candidate)
+
+Remote Streamable HTTP and server-hosted workflow guides are implemented alongside the existing local connector. The hosted Vercel deployment is not yet published; existing users should keep their current connection until the client pilot and upload checks pass. See [the migration guide](docs/remote-migration.md) for authentication, multi-client setup, compatibility, release gates and rollback.
+
+The repository remains the source of both tool code and skill references. Builds package the reviewed guides into the matching server release. The optional [portable entrypoint skill](skills/socialsuite/SKILL.md) fetches current guides rather than copying changing reference files. No particular AI client is required, and clients without skill support can use the guide tool.
+
+For local HTTP development after installing/building:
+
+```sh
+npm run start:remote
+```
+
+It binds to `127.0.0.1:3000`; callers must supply their own Agent API key in an Authorization Bearer header. It never falls back to the process's local key for remote callers. OAuth requires the explicitly configured development auth store. Production Vercel requires shared durable OAuth storage; the development file store must not be used there. Never expose a test server as production.
 
 ## Install
 

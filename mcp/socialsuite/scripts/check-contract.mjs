@@ -18,6 +18,15 @@ const client = new Client({ name: 'contract-check', version: '1.0.0' });
 try {
   await client.connect(transport);
   const { tools } = await client.listTools();
+  const agentSource = await readFile(resolve(app, 'supabase/functions/agent-api/index.ts'), 'utf8');
+  const dispatchSource = agentSource.slice(agentSource.indexOf('async function dispatch('), agentSource.indexOf('async function whoami('));
+  const directActions = [...dispatchSource.matchAll(/case '([^']+)':/g)].map(match => match[1]);
+  assert.ok(directActions.length > 50, 'Could not extract the Agent API dispatch contract');
+  for (const action of directActions) assert.ok(tools.some(tool => tool.name === `socialsuite_${action}`), `${action}: Agent API route has no MCP tool`);
+  for (const action of ['analytics_ai_ask', ...Object.keys((await import(pathToFileURL(shared).href)).studioActions)]) {
+    assert.ok(tools.some(tool => tool.name === `socialsuite_${action}`), `${action}: missing delegated tool`);
+  }
+  console.log(`Verified ${directActions.length} direct Agent API routes plus Studio and Analytics AI discovery.`);
   const reportsModel = await import(pathToFileURL(resolve(app, 'supabase/functions/_shared/diy-reports.ts')).href);
   const reportsSkill = await readFile('../../skills/hermes/socialsuite/references/reports.md', 'utf8');
   const draft = JSON.parse(reportsSkill.match(/```json\r?\n([\s\S]*?)\r?\n```/)[1]);
