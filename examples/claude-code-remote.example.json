@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "socialsuite": {
+      "type": "http",
+      "url": "https://socialsuite-mcp.vercel.app/mcp"
+    }
+  }
+}

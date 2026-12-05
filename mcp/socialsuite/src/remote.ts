@@ -9,14 +9,14 @@ import { InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.
 import { connectorVersion, skillVersion } from './guide-content.js';
 import { rateLimit } from 'express-rate-limit';
 
-export type RemoteOptions = { publicUrl: string; oauth?: SocialSuiteOAuth; allowedOrigins?: string[]; rateLimiter?: RequestHandler };
+export type RemoteOptions = { publicUrl: string; oauth?: SocialSuiteOAuth; allowedOrigins?: string[]; allowedHosts?: string[]; rateLimiter?: RequestHandler };
 
 export function createRemoteApp(options: RemoteOptions) {
   const base = new URL(options.publicUrl);
   if (base.username || base.password || base.pathname !== '/' || base.search || base.hash || !(base.protocol === 'https:' || (base.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname)))) throw new Error('Public URL must be an HTTPS origin (HTTP loopback is allowed for tests).');
   const app = express();
   app.disable('x-powered-by');
-  app.use(hostHeaderValidation([base.hostname]));
+  app.use(hostHeaderValidation([base.hostname, ...(options.allowedHosts || [])]));
   app.use((_req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); next(); });
   // Production injects a distributed limiter. The default is for the local
   // single-process server, including API-key validation and consent attempts.

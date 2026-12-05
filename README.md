@@ -6,13 +6,17 @@ The maintained MCP connector and portable Social Suite skill for Claude, Codex, 
 
 **Separate public repository:** https://github.com/bkarthik2299/socialsuite-agent-tools
 
-Candidate connector **0.9.0** exposes **155 tools**, with portable skill **1.8.0**. It uses a SocialSuite Agent API key.
+Connector **0.9.1** exposes **155 tools**, with portable skill **1.8.0**. It uses a SocialSuite Agent API key.
 
-## Remote MCP rollout (candidate)
+## Connect remotely (recommended for new connections)
 
-Remote Streamable HTTP and server-hosted workflow guides are implemented alongside the existing local connector. The hosted Vercel deployment is not yet published; existing users should keep their current connection until the client pilot and upload checks pass. See [the migration guide](docs/remote-migration.md) for authentication, multi-client setup, compatibility, release gates and rollback.
+Use **https://socialsuite-mcp.vercel.app/mcp** in your AI client's remote MCP settings, then connect through OAuth or your own SocialSuite Agent API key. Remote users do not need Node.js, a repository clone, or copied skill references. The existing local connector remains supported during the staged migration.
 
-The repository remains the source of both tool code and skill references. Builds package the reviewed guides into the matching server release. The optional [portable entrypoint skill](skills/socialsuite/SKILL.md) fetches current guides rather than copying changing reference files. No particular AI client is required, and clients without skill support can use the guide tool.
+Claude, Codex, Hermes, Perplexity Computer and OpenAI agents use the same endpoint; each client controls how it configures authentication and approvals. See [Codex configuration](examples/codex-remote.example.toml), [Claude Code configuration](examples/claude-code-remote.example.json), and [the migration guide](docs/remote-migration.md). These examples are not automatically applied to anyone's configuration.
+
+The GitHub repository remains the source of both tool code and skill references. Reviewed merges to `main` deploy through Vercel after build tests and dependency audit. Builds package the matching guides into the server release. Clients retrieve current guidance through `socialsuite_get_workflow_guide`; the [portable entrypoint skill](skills/socialsuite/SKILL.md) is optional. Reload tool discovery when a release changes schemas.
+
+For Studio images and task files, prefer direct signed uploads for large files. Vercel's request-size limit still applies to inline payloads, including large prepared Super AI attachments. Keep the local connector for those workflows until their remote path is verified; no existing user is automatically migrated.
 
 For local HTTP development after installing/building:
 

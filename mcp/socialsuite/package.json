@@ -1,6 +1,6 @@
 {
   "name": "socialsuite-agent-mcp",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "bin": {
@@ -13,7 +13,8 @@
     "smoke": "node dist/smoke.js",
     "test": "npm run build && node --test tests/*.test.mjs",
     "check:contract": "node --import tsx scripts/check-contract.mjs",
-    "start:remote": "node dist/remote-index.js"
+    "start:remote": "node dist/remote-index.js",
+    "smoke:remote": "node scripts/smoke-remote.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
