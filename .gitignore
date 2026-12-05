@@ -9,3 +9,5 @@ Thumbs.db
 **/.auth/
 .vercel/
 mcp/socialsuite/src/guide-content.ts
+
+supabase/.temp/

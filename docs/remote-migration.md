@@ -1,6 +1,6 @@
 # Remote MCP migration
 
-Status: implementation branch, not a published remote endpoint. Supabase infrastructure is installed and verified; Vercel credential configuration and hosted verification are pending. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
+Status: release candidate. Supabase infrastructure is installed and verified. Separate production/preview Vercel secrets are configured. The protected preview has passed hosted readiness and OAuth discovery checks; production and client rollout remain gated on verification. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
 
 ## Feature baseline
 
@@ -118,3 +118,14 @@ npm audit --omit=dev --audit-level=moderate
 ```
 
 Existing `npm start`, entrypoint paths, `.env` configuration and backend contracts remain supported. Rollback of the remote service does not require users to reinstall their skills or rotate their API keys.
+
+## Routine feature and guide releases
+
+1. Pull current `main` and create a feature branch in this repository.
+2. Update MCP tool code and the matching skill references. For app features, run the contract check against the matching current application checkout; deploy additive backend support first when required.
+3. Increment the connector version in `mcp/socialsuite/package.json` and its lockfile, and the skill metadata version when guidance changes. The build reads those versions automatically.
+4. Open a PR. GitHub tests Node 22/24 on Windows and Ubuntu; Vercel builds a protected preview and independently runs the tests plus the dependency audit before accepting a deployment.
+5. Verify the preview, then merge the reviewed PR to `main`. Vercel’s existing Git integration deploys production automatically. A failed build keeps the previous production release serving requests.
+6. Verify `/readyz`, release versions, authentication and the changed workflow. Existing users keep the same endpoint and credentials; clients may need to reload discovery when tool schemas change. Guides are fetched from the matching deployed release.
+
+Code and guidance ship together; no separate skill-copy release is needed for remote clients. Do not rotate infrastructure secrets during routine updates. Keep database changes additive and backward compatible so a Vercel rollback can restore the preceding server release without disconnecting users.
