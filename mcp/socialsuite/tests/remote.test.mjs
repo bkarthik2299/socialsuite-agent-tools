@@ -119,6 +119,31 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     const restored = new SocialSuiteOAuth(new AuthStore(directory, encryptionKey), new URL(base));
     assert.equal((await restored.credential(tokens.access_token)).apiKey, 'ss_read_alice', 'Tokens survive a new server instance');
     const refresh = { grant_type: 'refresh_token', client_id: client.client_id, refresh_token: tokens.refresh_token, resource: base + '/mcp' };
+    // Simulate deploying custom-domain support after a user connected on the
+    // original address. Their existing grant and resource must still refresh.
+    const { createHostedApp } = await import('../dist/hosted-app.js');
+    http.removeAllListeners('request');
+    http.on('request', createHostedApp({
+      publicUrls: [base, 'https://mcp.socialsuite.test'],
+      store: Object.assign(store, { ping: async () => {} }),
+      rateLimiter: (_req, _res, next) => next(),
+    }));
+    const custom = async (path, method = 'GET', extraHeaders = {}) => new Promise((resolve, reject) => {
+      const req = request(base + path, { method, headers: { Host: 'mcp.socialsuite.test', ...extraHeaders } }, res => {
+        const chunks = []; res.on('data', c => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
+      });
+      req.on('error', reject); req.end();
+    });
+    assert.equal((await custom('/readyz')).status, 200);
+    const customMetadata = await custom('/.well-known/oauth-protected-resource/mcp');
+    assert.equal(JSON.parse(customMetadata.body).resource, 'https://mcp.socialsuite.test/mcp');
+    const customIssuer = await custom('/.well-known/oauth-authorization-server');
+    assert.equal(JSON.parse(customIssuer.body).issuer, 'https://mcp.socialsuite.test/');
+    assert.match((await custom('/mcp', 'POST')).headers['www-authenticate'], /https:\/\/mcp\.socialsuite\.test\/\.well-known/);
+    assert.equal((await custom('/mcp', 'POST', { Origin: 'https://evil.example' })).status, 403);
+    assert.equal((await (await fetch(base + '/.well-known/oauth-protected-resource/mcp')).json()).resource, base + '/mcp');
+    assert.equal(await new Promise(resolve => { const req = request(base + '/healthz', { headers: { Host: 'evil.example' } }, res => { res.resume(); resolve(res.statusCode); }); req.end(); }), 403);
     assert.equal((await form('/token', { ...refresh, resource: 'https://evil.example/mcp' })).status, 400);
     const rotated = await form('/token', refresh); assert.equal(rotated.status, 200);
     const newTokens = await rotated.json(); assert.notEqual(newTokens.refresh_token, tokens.refresh_token);

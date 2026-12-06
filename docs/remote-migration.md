@@ -43,6 +43,7 @@ The database migration is `supabase/migrations/20261205133001_remote_mcp_oauth_s
 Configure these server-only environment variables on the separate `socialsuite-mcp` Vercel project, with distinct values for preview and production:
 
 - `SOCIALSUITE_MCP_PUBLIC_URL`: stable canonical HTTPS origin for production. Branch previews derive their origin from Vercel's trusted `VERCEL_BRANCH_URL` system variable so new branches require no manual OAuth URL changes.
+- `SOCIALSUITE_MCP_ADDITIONAL_PUBLIC_URLS`: optional comma-separated production origins, explicitly allowlisted for domain migration. Each origin serves its own OAuth issuer and resource metadata using the same durable store. Keep the original public URL configured so existing clients retain their refresh flow. Preview deployments ignore production aliases.
 - `SOCIALSUITE_MCP_STORAGE_URL`: the existing Supabase API origin.
 - `SOCIALSUITE_MCP_STORAGE_PUBLISHABLE_KEY`: the public Supabase gateway key.
 - `SOCIALSUITE_MCP_STORAGE_NAMESPACE`: the environment's provisioned MCP namespace.
@@ -125,12 +126,20 @@ Existing `npm start`, entrypoint paths, `.env` configuration and backend contrac
 2. Update MCP tool code and the matching skill references. For app features, run the contract check against the matching current application checkout; deploy additive backend support first when required.
 3. Increment the connector version in `mcp/socialsuite/package.json` and its lockfile, and the skill metadata version when guidance changes. The build reads those versions automatically.
 4. Open a PR. GitHub tests Node 22/24 on Windows and Ubuntu; Vercel builds a protected preview and independently runs the tests plus the dependency audit before accepting a deployment.
-5. Verify the preview, then merge the reviewed PR to `main`. Vercel’s existing Git integration deploys production automatically. A failed build keeps the previous production release serving requests.
+5. Verify the preview, then merge the reviewed PR to `main`. Vercelâ€™s existing Git integration deploys production automatically. A failed build keeps the previous production release serving requests.
 6. Verify `/readyz`, release versions, authentication and the changed workflow. Existing users keep the same endpoint and credentials; clients may need to reload discovery when tool schemas change. Guides are fetched from the matching deployed release.
 
 Code and guidance ship together; no separate skill-copy release is needed for remote clients. Do not rotate infrastructure secrets during routine updates. Keep database changes additive and backward compatible so a Vercel rollback can restore the preceding server release without disconnecting users.
 
 ## Production verification
+
+### Custom domain rollout
+
+The intended public endpoint is `https://mcp.socialsuite.app/mcp`. Vercel project assignment is complete; GoDaddy is the authoritative DNS provider. Add only the project-provided CNAME: name `mcp`, target `13fedd3c612e5b04.vercel-dns-017.com`. Keep the app's existing records and nameservers unchanged.
+
+For MCP 0.9.2, keep `SOCIALSUITE_MCP_PUBLIC_URL=https://socialsuite-mcp.vercel.app` and set the production-only `SOCIALSUITE_MCP_ADDITIONAL_PUBLIC_URLS=https://mcp.socialsuite.app`. Deploy, then verify DNS, HTTPS, readiness, discovery and the authentication challenge at both addresses. The custom address must advertise its own issuer; the Vercel address must keep advertising the original issuer. Do not redirect MCP requests or rotate storage/encryption credentials for this change. Unknown hosts remain denied.
+
+Until these checks pass, continue using the verified Vercel address. After activation, recommend the custom address for new connections and retain the original address for existing users. Update connection examples when verification is complete.
 
 Run `npm run smoke:remote` from `mcp/socialsuite` after deployment. Without a credential it checks readiness, OAuth discovery and the authentication challenge. With `SOCIALSUITE_API_KEY` or `SOCIALSUITE_MCP_ACCESS_TOKEN`, it also connects through the MCP SDK, discovers tools, reads identity and fetches the current guide. It never edits app data or spends credits, and it reports clearly when account checks were not run.
 
