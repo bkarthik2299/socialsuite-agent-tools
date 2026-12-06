@@ -6,7 +6,7 @@ The maintained MCP connector and portable Social Suite skill for Claude, Codex, 
 
 **Separate public repository:** https://github.com/bkarthik2299/socialsuite-agent-tools
 
-Connector **0.9.4** exposes **155 tools**, with portable skill **1.8.0**. It uses a SocialSuite Agent API key.
+Connector **0.9.5** exposes **155 tools**, with portable skill **1.8.0**. It uses a SocialSuite Agent API key.
 
 ## Connect remotely (recommended for new connections)
 

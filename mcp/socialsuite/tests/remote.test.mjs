@@ -13,14 +13,16 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
   let uploaded;
   let revoked = false;
   let unavailable = false;
+  let unavailableStatus = 502;
   const upstream = createServer(async (req, res) => {
     const chunks = []; for await (const c of req) chunks.push(c);
     res.setHeader('Content-Type', 'application/json');
     if (req.method === 'PUT') { uploaded = Buffer.concat(chunks); res.end('{}'); return; }
     const key = req.headers.authorization;
-    if (unavailable) { res.writeHead(502).end('{"error":"Upstream unavailable"}'); return; }
-    if (revoked && key === 'Bearer ss_read_alice') { res.writeHead(401).end('{"error":"Revoked API key"}'); return; }
-    if (!['Bearer ss_read_alice', 'Bearer ss_write_bob'].includes(key)) { res.writeHead(401).end('{"error":"Invalid API key"}'); return; }
+    if (unavailable) { res.writeHead(unavailableStatus).end('{"error":"Upstream unavailable"}'); return; }
+    // Match production Agent API's legacy 400 classification for invalid keys.
+    if (revoked && key === 'Bearer ss_read_alice') { res.writeHead(400).end('{"error":"Invalid or revoked SocialSuite API key"}'); return; }
+    if (!['Bearer ss_read_alice', 'Bearer ss_write_bob'].includes(key)) { res.writeHead(400).end('{"error":"Invalid or revoked SocialSuite API key"}'); return; }
     const body = JSON.parse(Buffer.concat(chunks).toString()); calls.push({ key, ...body });
     await new Promise(r => setTimeout(r, key.includes('alice') ? 15 : 1));
     if (key.includes('alice') && body.action === 'ensure_project') { res.writeHead(403).end('{"error":"Read key cannot edit"}'); return; }
@@ -74,6 +76,9 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     assert.equal(data(await tool(bob, 'ensure_project', { name: 'Test' })).identity, 'Bearer ss_write_bob');
     unavailable = true;
     assert.equal((await fetch(base + '/mcp', { method: 'POST', headers: { Authorization: 'Bearer ss_read_alice' } })).status, 503);
+    unavailableStatus = 400;
+    assert.equal((await fetch(base + '/mcp', { method: 'POST', headers: { Authorization: 'Bearer ss_read_alice' } })).status, 503, 'Unrelated backend 400 responses must not be treated as invalid credentials');
+    unavailableStatus = 502;
     unavailable = false;
     assert.equal((await alice.listTools()).tools.length, 155);
     for (const topic of ['overview', 'workflows', 'reports', 'analytics', 'super-ai', 'image-studio']) {
