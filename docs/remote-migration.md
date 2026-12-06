@@ -124,7 +124,7 @@ Existing `npm start`, entrypoint paths, `.env` configuration and backend contrac
 
 1. Pull current `main` and create a feature branch in this repository.
 2. Update MCP tool code and the matching skill references. For app features, run the contract check against the matching current application checkout; deploy additive backend support first when required.
-3. Increment the connector version in `mcp/socialsuite/package.json` and its lockfile, and the skill metadata version when guidance changes. The build reads those versions automatically.
+3. Increment the connector version in `mcp/socialsuite/package.json` and its lockfile, and the full workflow skill metadata version when its packaged guidance changes. The build reads those versions automatically. Update this repository's README/release status and any affected app-side setup, feature notes or `public/llms.txt`; retain clearly labelled historical verification records. README-only or optional bootstrap-skill wording changes do not change the packaged workflow-guide version.
 4. Open a PR. GitHub tests Node 22/24 on Windows and Ubuntu; Vercel builds a protected preview and independently runs the tests plus the dependency audit before accepting a deployment.
 5. Verify the preview, then merge the reviewed PR to `main`. Vercel’s existing Git integration deploys production automatically. A failed build keeps the previous production release serving requests.
 6. Verify `/readyz`, release versions, authentication and the changed workflow. Existing users keep the same endpoint and credentials; clients may need to reload discovery when tool schemas change. Guides are fetched from the matching deployed release.
