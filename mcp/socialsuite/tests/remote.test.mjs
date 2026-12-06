@@ -132,10 +132,11 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     // Simulate deploying custom-domain support after a user connected on the
     // original address. Their existing grant and resource must still refresh.
     const { createHostedApp } = await import('../dist/hosted-app.js');
+    const rateKeyCalls = [];
     http.removeAllListeners('request');
     http.on('request', createHostedApp({
       publicUrls: [base, 'https://mcp.socialsuite.test'],
-      store: Object.assign(store, { ping: async () => {} }),
+      store: Object.assign(store, { ping: async () => {}, rateLimitKey: req => { rateKeyCalls.push(req.headers['x-vercel-forwarded-for']); return 'fixture-' + (req.headers['x-vercel-forwarded-for'] || 'local'); } }),
       rateLimiter: (_req, _res, next) => next(),
     }));
     const custom = async (path, method = 'GET', extraHeaders = {}) => new Promise((resolve, reject) => {
@@ -152,6 +153,11 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     assert.equal(JSON.parse(customIssuer.body).issuer, 'https://mcp.socialsuite.test/');
     assert.match((await custom('/mcp', 'POST')).headers['www-authenticate'], /https:\/\/mcp\.socialsuite\.test\/\.well-known/);
     assert.equal((await custom('/mcp', 'POST', { Origin: 'https://evil.example' })).status, 403);
+    const forwardedHeaders = { 'x-vercel-forwarded-for': '203.0.113.10', 'x-forwarded-for': '198.51.100.99', Forwarded: 'for=198.51.100.99' };
+    for (const [path, method] of [['/authorize', 'GET'], ['/register', 'POST'], ['/token', 'POST'], ['/revoke', 'POST']]) {
+      assert.equal((await custom(path, method, forwardedHeaders)).status, 400);
+    }
+    assert.deepEqual(rateKeyCalls, Array(4).fill('203.0.113.10'), 'Every SDK OAuth limiter must use the injected trusted client key');
     assert.equal((await (await fetch(base + '/.well-known/oauth-protected-resource/mcp')).json()).resource, base + '/mcp');
     assert.equal(await new Promise(resolve => { const req = request(base + '/healthz', { headers: { Host: 'evil.example' } }, res => { res.resume(); resolve(res.statusCode); }); req.end(); }), 403);
     assert.equal((await form('/token', { ...refresh, resource: 'https://evil.example/mcp' })).status, 400);

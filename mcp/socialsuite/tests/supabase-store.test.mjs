@@ -47,5 +47,17 @@ test('Supabase adapter encrypts and binds records, handles missing data and fail
     const count = requests.length;
     await assert.rejects(store.take('code:two'), /503/);
     assert.equal(requests.length, count+1, 'A failed single-use operation is never retried automatically');
+    const previousVercel = process.env.VERCEL;
+    const requestFor = (trusted, spoofed = '198.51.100.99') => ({ headers: { 'x-vercel-forwarded-for': trusted, 'x-forwarded-for': spoofed, forwarded: 'for=198.51.100.99' }, socket: { remoteAddress: '127.0.0.1' } });
+    try {
+      process.env.VERCEL = '1';
+      const first = store.rateLimitKey(requestFor('203.0.113.10'));
+      assert.match(first, /^[a-f0-9]{64}$/);
+      assert.notEqual(first, store.rateLimitKey(requestFor('203.0.113.11')), 'Different platform client addresses must not share the proxy bucket');
+      assert.equal(first, store.rateLimitKey(requestFor('203.0.113.10', '198.51.100.21')), 'Untrusted alternate forwarding headers cannot replace the platform client');
+      assert.equal(store.rateLimitKey(requestFor('2001:db8::1')), store.rateLimitKey(requestFor('2001:db8::2')), 'IPv6 addresses in one subnet share their limit');
+      delete process.env.VERCEL;
+      assert.equal(store.rateLimitKey(requestFor('203.0.113.10')), store.rateLimitKey(requestFor('203.0.113.11')), 'Outside Vercel, forwarding headers are not trusted');
+    } finally { if (previousVercel === undefined) delete process.env.VERCEL; else process.env.VERCEL = previousVercel; }
   } finally { await new Promise(resolve => http.close(resolve)); }
 });

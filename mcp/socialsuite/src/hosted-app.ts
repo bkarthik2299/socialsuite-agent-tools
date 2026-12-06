@@ -1,4 +1,4 @@
-import express, { type RequestHandler } from 'express';
+import express, { type Request, type RequestHandler } from 'express';
 import { createRemoteApp } from './remote.js';
 import { SocialSuiteOAuth } from './oauth.js';
 import type { CredentialStore } from './auth-store.js';
@@ -8,7 +8,7 @@ import type { CredentialStore } from './auth-store.js';
 export function createHostedApp(options: {
   publicUrls: string[];
   deploymentHostname?: string;
-  store: CredentialStore & { ping(): Promise<void> };
+  store: CredentialStore & { ping(): Promise<void>; rateLimitKey?(req: Request): string };
   rateLimiter: RequestHandler;
   allowedOrigins?: string[];
 }) {
@@ -19,7 +19,7 @@ export function createHostedApp(options: {
     if (origins.has(base.hostname)) throw new Error('Public URLs must use distinct hostnames.');
     const app = createRemoteApp({
       publicUrl,
-      oauth: new SocialSuiteOAuth(options.store, base),
+      oauth: new SocialSuiteOAuth(options.store, base, { rateLimitKey: options.store.rateLimitKey?.bind(options.store) }),
       rateLimiter: options.rateLimiter,
       allowedOrigins: options.allowedOrigins,
       allowedHosts: index === 0 && options.deploymentHostname ? [options.deploymentHostname] : [],
