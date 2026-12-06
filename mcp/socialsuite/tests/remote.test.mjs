@@ -101,6 +101,9 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     const html = await authorization.text(); const pending = html.match(/name="pending" value="([^"]+)"/)[1];
     const cookie = authorization.headers.get('set-cookie').split(';')[0];
     assert.equal((await form('/consent', { pending, apiKey: 'ss_read_alice' }, { Origin: base })).status, 403, 'CSRF cookie required');
+    for (const origin of ['null', 'https://evil.example', undefined]) {
+      assert.equal((await form('/consent', { pending, apiKey: 'ss_read_alice' }, { ...(origin ? { Origin: origin } : {}), Cookie: cookie })).status, 403, 'Invalid or missing origins must remain denied');
+    }
     const consent = await form('/consent', { pending, apiKey: 'ss_read_alice' }, { Origin: base, Cookie: cookie });
     assert.equal(consent.status, 303);
     const callback = new URL(consent.headers.get('location'));
@@ -148,6 +151,17 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     const rotated = await form('/token', refresh); assert.equal(rotated.status, 200);
     const newTokens = await rotated.json(); assert.notEqual(newTokens.refresh_token, tokens.refresh_token);
     assert.equal((await form('/token', refresh)).status, 400);
+    const currentRefresh = { ...refresh, refresh_token: newTokens.refresh_token };
+    unavailable = true;
+    const temporaryFailure = await form('/token', currentRefresh);
+    assert.equal(temporaryFailure.status, 500);
+    assert.equal((await temporaryFailure.json()).error, 'server_error');
+    unavailable = false;
+    revoked = true;
+    const revokedRefresh = await form('/token', currentRefresh);
+    assert.equal(revokedRefresh.status, 400);
+    assert.equal((await revokedRefresh.json()).error, 'invalid_grant');
+    revoked = false;
     assert.equal((await form('/revoke', { client_id: client.client_id, token: newTokens.refresh_token })).status, 200);
     await assert.rejects(restored.credential(tokens.access_token));
     const persisted = await Promise.all((await readdir(directory)).map(file => readFile(join(directory, file), 'utf8')));
