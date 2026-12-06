@@ -98,6 +98,8 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     const query = new URLSearchParams({ client_id: client.client_id, response_type: 'code', redirect_uri: client.redirect_uris[0], code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', state: 'keep-me', resource: base + '/mcp', scope: 'mcp' });
     const authorization = await fetch(base + '/authorize?' + query);
     assert.equal(authorization.status, 200);
+    assert.ok(authorization.headers.get('content-security-policy').includes("form-action 'self' http://127.0.0.1:43210;"));
+    assert.equal(authorization.headers.get('referrer-policy'), 'same-origin');
     const html = await authorization.text(); const pending = html.match(/name="pending" value="([^"]+)"/)[1];
     const cookie = authorization.headers.get('set-cookie').split(';')[0];
     assert.equal((await form('/consent', { pending, apiKey: 'ss_read_alice' }, { Origin: base })).status, 403, 'CSRF cookie required');
