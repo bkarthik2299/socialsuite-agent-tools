@@ -46,7 +46,11 @@ export class SocialSuiteOAuth implements OAuthServerProvider {
     // no-referrer turns a browser navigation POST's Origin into "null" and
     // breaks the strict CSRF check below. same-origin preserves this form's
     // Origin while suppressing referrers to the client's external callback.
-    res.set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'", 'Referrer-Policy': 'same-origin' });
+    // Chromium applies form-action to the 303 redirect chain too. Allow only
+    // the registered, SDK-validated callback origin alongside this server.
+    // URL.origin cannot inject CSP directives or carry callback query secrets.
+    const callbackOrigin = new URL(params.redirectUri).origin;
+    res.set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${callbackOrigin}; frame-ancestors 'none'; base-uri 'none'`, 'Referrer-Policy': 'same-origin' });
     res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Connect SocialSuite</title><style>body{font:16px system-ui;max-width:520px;margin:64px auto;padding:24px;color:#172033}input,button{display:block;box-sizing:border-box;width:100%;padding:12px;margin:16px 0}button{background:#244cc7;color:white;border:0;border-radius:8px}</style><h1>Connect SocialSuite</h1><p>Connect <strong>${escape(client.client_name || 'this AI client')}</strong> to the workspace and permissions of your SocialSuite Agent API key.</p><p>Return address: ${escape(new URL(params.redirectUri).origin)}</p><p>Create or copy your key in SocialSuite → My Account → Agent API Keys. A read key allows inspection; a write key also allows permitted edits and paid workflows. Connecting does not run those workflows.</p><form method="post" action="/consent"><input type="hidden" name="pending" value="${pending}"><label>Agent API key<input type="password" name="apiKey" required autocomplete="off" maxlength="1024"></label><button type="submit">Connect this workspace</button></form><p>Close this page to cancel. Revoke the API key in SocialSuite to disconnect its access.</p></html>`);
   }
   install(app: Express) {
