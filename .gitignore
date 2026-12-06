@@ -11,3 +11,5 @@ Thumbs.db
 mcp/socialsuite/src/guide-content.ts
 
 supabase/.temp/
+**/test-results/
+**/playwright-report/

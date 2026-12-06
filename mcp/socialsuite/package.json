@@ -1,6 +1,6 @@
 {
   "name": "socialsuite-agent-mcp",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "private": true,
   "type": "module",
   "bin": {
@@ -12,6 +12,8 @@
     "dev": "tsx src/api-key-index.ts",
     "smoke": "node dist/smoke.js",
     "test": "npm run build && node --test tests/*.test.mjs",
+    "test:browser": "npm run build && playwright test",
+    "verify:live-oauth": "node scripts/verify-live-oauth.mjs",
     "check:contract": "node --import tsx scripts/check-contract.mjs",
     "start:remote": "node dist/remote-index.js",
     "smoke:remote": "node scripts/smoke-remote.mjs"
@@ -25,6 +27,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/express": "5.0.6",
     "@types/node": "26.6.6",
     "tsx": "4.23.15",

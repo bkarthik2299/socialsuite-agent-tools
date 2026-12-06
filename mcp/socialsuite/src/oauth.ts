@@ -3,10 +3,10 @@ import type { Response, Request, Express } from 'express';
 import express from 'express';
 import type { OAuthServerProvider, AuthorizationParams } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import type { OAuthClientInformationFull, OAuthTokens, OAuthTokenRevocationRequest } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { InvalidGrantError, InvalidTokenError, InvalidScopeError, InvalidTargetError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
+import { InvalidGrantError, InvalidTokenError, InvalidScopeError, InvalidTargetError, ServerError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import type { CredentialStore } from './auth-store.js';
-import { callAgentApi } from './gateway.js';
+import { callAgentApi, AgentApiError } from './gateway.js';
 import { requestContext } from './request-context.js';
 
 const random = () => randomBytes(32).toString('base64url');
@@ -43,7 +43,10 @@ export class SocialSuiteOAuth implements OAuthServerProvider {
     const pending = random();
     await this.store.put('pending:' + pending, { clientId: client.client_id, redirectUri: params.redirectUri, codeChallenge: params.codeChallenge, state: params.state, expires: now() + 600 } satisfies Pending);
     res.cookie('ss_mcp_consent', pending, { httpOnly: true, secure: this.baseUrl.protocol === 'https:', sameSite: 'lax', maxAge: 600000, path: '/consent' });
-    res.set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'", 'Referrer-Policy': 'no-referrer' });
+    // no-referrer turns a browser navigation POST's Origin into "null" and
+    // breaks the strict CSRF check below. same-origin preserves this form's
+    // Origin while suppressing referrers to the client's external callback.
+    res.set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'", 'Referrer-Policy': 'same-origin' });
     res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Connect SocialSuite</title><style>body{font:16px system-ui;max-width:520px;margin:64px auto;padding:24px;color:#172033}input,button{display:block;box-sizing:border-box;width:100%;padding:12px;margin:16px 0}button{background:#244cc7;color:white;border:0;border-radius:8px}</style><h1>Connect SocialSuite</h1><p>Connect <strong>${escape(client.client_name || 'this AI client')}</strong> to the workspace and permissions of your SocialSuite Agent API key.</p><p>Return address: ${escape(new URL(params.redirectUri).origin)}</p><p>Create or copy your key in SocialSuite → My Account → Agent API Keys. A read key allows inspection; a write key also allows permitted edits and paid workflows. Connecting does not run those workflows.</p><form method="post" action="/consent"><input type="hidden" name="pending" value="${pending}"><label>Agent API key<input type="password" name="apiKey" required autocomplete="off" maxlength="1024"></label><button type="submit">Connect this workspace</button></form><p>Close this page to cancel. Revoke the API key in SocialSuite to disconnect its access.</p></html>`);
   }
   install(app: Express) {
@@ -95,7 +98,13 @@ export class SocialSuiteOAuth implements OAuthServerProvider {
     if (!value || value.clientId !== client.client_id || value.expires <= now()) throw new InvalidGrantError('Invalid refresh token.');
     const grant = await this.store.get<Grant>('grant:' + value.grant);
     if (!grant || grant.expires <= now()) throw new InvalidGrantError('Connection expired. Reconnect SocialSuite.');
-    await validateApiKey(grant.apiKey);
+    try { await validateApiKey(grant.apiKey); }
+    catch (error) {
+      if (error instanceof AgentApiError && [401, 403].includes(error.status)) throw new InvalidGrantError('The connected API key is no longer authorized. Reconnect SocialSuite.');
+      // A temporary upstream failure must not consume the refresh token or
+      // tell clients their durable authorization has permanently expired.
+      throw new ServerError('SocialSuite authentication is temporarily unavailable.');
+    }
     if (!await this.store.take('refresh:' + token)) throw new InvalidGrantError('Refresh token already used.');
     return this.issue(client.client_id, value.grant);
   }
