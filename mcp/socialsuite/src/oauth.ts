@@ -31,7 +31,7 @@ export async function validateApiKey(apiKey: string) {
 }
 
 export class SocialSuiteOAuth implements OAuthServerProvider {
-  constructor(private store: CredentialStore, readonly baseUrl: URL) {}
+  constructor(private store: CredentialStore, readonly baseUrl: URL, private options: { rateLimitKey?: (req: Request) => string } = {}) {}
   get resource() { return new URL('/mcp', this.baseUrl); }
   clientsStore = {
     getClient: (id: string) => this.store.get<OAuthClientInformationFull>('client:' + id),
@@ -63,7 +63,10 @@ export class SocialSuiteOAuth implements OAuthServerProvider {
     res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Connect SocialSuite</title><style>body{font:16px system-ui;max-width:520px;margin:64px auto;padding:24px;color:#172033}input,button{display:block;box-sizing:border-box;width:100%;padding:12px;margin:16px 0}button{background:#244cc7;color:white;border:0;border-radius:8px}</style><h1>Connect SocialSuite</h1><p>Connect <strong>${escape(client.client_name || 'this AI client')}</strong> to the workspace and permissions of your SocialSuite Agent API key.</p><p>Return address: ${escape(new URL(params.redirectUri).origin)}</p><p>Create or copy your key in SocialSuite → My Account → Agent API Keys. A read key allows inspection; a write key also allows permitted edits and paid workflows. Connecting does not run those workflows.</p><form method="post" action="/consent"><input type="hidden" name="pending" value="${pending}"><label>Agent API key<input type="password" name="apiKey" required autocomplete="off" maxlength="1024"></label><button type="submit">Connect this workspace</button></form><p>Close this page to cancel. Revoke the API key in SocialSuite to disconnect its access.</p></html>`);
   }
   install(app: Express) {
-    app.use(mcpAuthRouter({ provider: this, issuerUrl: this.baseUrl, resourceServerUrl: this.resource, scopesSupported: ['mcp'], resourceName: 'SocialSuite' }));
+    // Keep the SDK's endpoint-specific limits, but use the same trusted client
+    // identity as the distributed limiter on a hosted reverse proxy.
+    const limits = this.options.rateLimitKey ? { rateLimit: { keyGenerator: this.options.rateLimitKey } } : undefined;
+    app.use(mcpAuthRouter({ provider: this, issuerUrl: this.baseUrl, resourceServerUrl: this.resource, scopesSupported: ['mcp'], resourceName: 'SocialSuite', authorizationOptions: limits, clientRegistrationOptions: limits, tokenOptions: limits, revocationOptions: limits }));
     app.post('/consent', express.urlencoded({ extended: false, limit: '4kb' }), async (req: Request, res: Response) => {
       res.set('Cache-Control', 'no-store');
       const pending = typeof req.body.pending === 'string' ? req.body.pending : '';

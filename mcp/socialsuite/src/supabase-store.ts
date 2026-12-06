@@ -1,5 +1,6 @@
 import { createHash, createHmac, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
 import type { CredentialStore } from './auth-store.js';
 
 export type SupabaseStoreOptions = { url: string; publishableKey: string; storageKey: string; encryptionKey: string; namespace: string };
@@ -54,11 +55,14 @@ export class SupabaseCredentialStore implements CredentialStore {
   }
   async remove(id: string) { await this.rpc('remove', id); }
   /** Platform-provided IP only in Vercel; raw IP addresses are never persisted. */
+  rateLimitKey(req: Request) {
+    const forwarded = process.env.VERCEL ? req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] : undefined;
+    const ip = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : req.socket.remoteAddress || 'unknown';
+    return createHmac('sha256', this.key).update(ipKeyGenerator(ip)).digest('hex');
+  }
   rateLimiter(): RequestHandler {
     return async (req, res, next) => {
-      const forwarded = process.env.VERCEL ? req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] : undefined;
-      const ip = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : req.socket.remoteAddress || 'unknown';
-      const id = createHmac('sha256', this.key).update(ip).digest('hex');
+      const id = this.rateLimitKey(req);
       try {
         const result = await this.rpc('rate', 'ip:' + id) as { allowed: boolean };
         if (!result.allowed) { res.set('Retry-After', '60').status(429).json({ error: 'Too many requests. Retry after one minute.' }); return; }

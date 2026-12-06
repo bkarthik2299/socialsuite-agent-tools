@@ -1,10 +1,10 @@
 # Remote MCP migration
 
-Status: MCP 0.9.5 / skill 1.8.0 is deployed at `https://mcp.socialsuite.app/mcp`. DNS, HTTPS, readiness, discovery and invalid/missing credential checks pass at both public addresses. An explicitly authorized real-account browser/SDK pilot passed consent, all 155 tools, bounded workspace reads, all guide/resource topics, refresh rotation/replay denial, reconnection, underlying-key revocation and OAuth grant revocation. The original Vercel address retains its own issuer. The live app now defaults to remote onboarding. Existing user configurations remain unchanged; client-specific and paid/write workflow pilots are still required before migrating those users. Local installations remain supported.
+Status: the release is MCP 0.9.6 / skill 1.8.0 at `https://mcp.socialsuite.app/mcp`. DNS, HTTPS, readiness, discovery and invalid/missing credential checks pass at both public addresses. An explicitly authorized real-account browser/SDK pilot passed consent, all 155 tools, bounded workspace reads, all guide/resource topics, refresh rotation/replay denial, reconnection, underlying-key revocation and OAuth grant revocation. The original Vercel address retains its own issuer. The live app now defaults to remote onboarding. Existing user configurations remain unchanged; client-specific and paid/write workflow pilots are still required before migrating those users. Local installations remain supported.
 
 ## Feature baseline
 
-This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. The latest contract check also passes against application main `35e1a8258be90b6cf576f405035fdf2292328bb7` (app PR #177). The remote release is MCP 0.9.5 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
+This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. The latest contract check also passes against application main `35e1a8258be90b6cf576f405035fdf2292328bb7` (app PR #177). The remote release is MCP 0.9.6 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
 
 The contract check now verifies discovery for all 92 direct Agent API dispatch routes, Image Studio routes, Analytics AI, and all delegated Super AI / Analytics / Reports actions. It checks connected Reports, arbitrary catalog metrics, keyword comparisons, SEO snapshot dates, layout, formulas, attachment limits and permission annotations. The existing workflow tests also cover collaborative note links, Analytics AI receipts, deadlines, local signed uploads and report revision conflicts.
 
@@ -159,7 +159,7 @@ Version 0.9.5 normalizes the older Agent API's exact invalid/revoked-key HTTP 40
 
 ## Verified production rollout — December 6, 2026
 
-The MCP runtime is from main `90bd14b3e36d49dd25b2a50c186cda29ef17bede` ([auth compatibility PR #36](https://github.com/bkarthik2299/socialsuite-agent-tools/pull/36)); the app onboarding is from `35e1a8258be90b6cf576f405035fdf2292328bb7` ([app PR #177](https://github.com/bkarthik2299/social-suite-app/pull/177)). Subsequent documentation-only merges do not change the runtime behavior or guide sources.
+The production account pilot passed on MCP 0.9.5 from main `90bd14b3e36d49dd25b2a50c186cda29ef17bede` ([auth compatibility PR #36](https://github.com/bkarthik2299/socialsuite-agent-tools/pull/36)); the app onboarding is from `35e1a8258be90b6cf576f405035fdf2292328bb7` ([app PR #177](https://github.com/bkarthik2299/social-suite-app/pull/177)). Version 0.9.6 preserves that authorization flow and corrects the SDK's secondary limiter identity as described below.
 
 | Boundary | Result |
 | --- | --- |
@@ -176,3 +176,5 @@ The MCP runtime is from main `90bd14b3e36d49dd25b2a50c186cda29ef17bede` ([auth c
 The app's [regression run](https://github.com/bkarthik2299/social-suite-app/actions/runs/47609652311) passes all 654 unit tests, backend/database checks, build, SEO and browser shards 1–3. Shard 4 repeats two unrelated baseline failures (Notes selection and the sidebar usage badge height), also present on main before this change ([baseline run](https://github.com/bkarthik2299/social-suite-app/actions/runs/47528295957)). No checks were disabled and no unrelated app components were changed.
 
 Rollout scope: remote setup is now the default for new connections. Existing local configurations are retained rather than silently rewritten. The SDK pilot is not a claim that Claude, Codex, Hermes, Perplexity Computer and every other commercial client have each been configured; complete that client's OAuth/settings step and confirm discovery. Paid actions, real workspace edits and large prepared Super AI attachments were deliberately outside this Read-key pilot.
+
+The production log review found SDK `express-rate-limit` forwarding-header warnings on OAuth endpoints. Version 0.9.6 supplies the SDK's authorization, registration, token and revocation limiters with the same keyed, privacy-preserving client identifier as the distributed limiter. Vercel's trusted client header takes precedence; outside Vercel, forwarding headers are ignored. IPv6 subnets share a bucket. The SDK's endpoint-specific limits and the shared database limit both remain enabled, and Express `trust proxy` remains false. Tests verify all four endpoints receive the injected key and that different platform client addresses are separated without accepting a spoofed alternate header.
