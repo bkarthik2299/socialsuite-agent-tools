@@ -1,10 +1,10 @@
 # Remote MCP migration
 
-Status: MCP 0.9.2 / skill 1.8.0 is deployed at `https://mcp.socialsuite.app/mcp`. DNS, HTTPS, production readiness, OAuth discovery and unauthenticated denial checks pass. The original `https://socialsuite-mcp.vercel.app/mcp` endpoint also passes and retains its original OAuth issuer. Existing user configurations remain unchanged; real-account and commercial-client pilots are required before migrating those users. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
+Status: MCP 0.9.5 / skill 1.8.0 is deployed at `https://mcp.socialsuite.app/mcp`. DNS, HTTPS, readiness, discovery and invalid/missing credential checks pass at both public addresses. An explicitly authorized real-account browser/SDK pilot passed consent, all 155 tools, bounded workspace reads, all guide/resource topics, refresh rotation/replay denial, reconnection, underlying-key revocation and OAuth grant revocation. The original Vercel address retains its own issuer. The live app now defaults to remote onboarding. Existing user configurations remain unchanged; client-specific and paid/write workflow pilots are still required before migrating those users. Local installations remain supported.
 
 ## Feature baseline
 
-This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. It was checked against application main `023db95` (app PR #175). The remote release is MCP 0.9.2 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
+This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. The latest contract check also passes against application main `35e1a8258be90b6cf576f405035fdf2292328bb7` (app PR #177). The remote release is MCP 0.9.5 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
 
 The contract check now verifies discovery for all 92 direct Agent API dispatch routes, Image Studio routes, Analytics AI, and all delegated Super AI / Analytics / Reports actions. It checks connected Reports, arbitrary catalog metrics, keyword comparisons, SEO snapshot dates, layout, formulas, attachment limits and permission annotations. The existing workflow tests also cover collaborative note links, Analytics AI receipts, deadlines, local signed uploads and report revision conflicts.
 
@@ -139,7 +139,7 @@ The public endpoint is `https://mcp.socialsuite.app/mcp`. Vercel project assignm
 
 For MCP 0.9.2, keep `SOCIALSUITE_MCP_PUBLIC_URL=https://socialsuite-mcp.vercel.app` and set the production-only `SOCIALSUITE_MCP_ADDITIONAL_PUBLIC_URLS=https://mcp.socialsuite.app`. Deploy, then verify DNS, HTTPS, readiness, discovery and the authentication challenge at both addresses. The custom address must advertise its own issuer; the Vercel address must keep advertising the original issuer. Do not redirect MCP requests or rotate storage/encryption credentials for this change. Unknown hosts remain denied.
 
-Both addresses pass these public checks on December 6, 2026. Recommend the custom address for new connections and retain the original address for existing users. Examples and the default smoke target use the custom address. Account-tool checks were not run without a real user's credential; these public checks do not replace the client pilot matrix.
+Both addresses pass these public checks on December 6, 2026. Recommend the custom address for new connections and retain the original address for existing users. Examples and the default smoke target use the custom address. The separately authorized real-account pilot also passed; these checks do not replace the commercial-client pilot matrix.
 
 Run `npm run smoke:remote` from `mcp/socialsuite` after deployment. Without a credential it checks readiness, OAuth discovery and the authentication challenge. With `SOCIALSUITE_API_KEY` or `SOCIALSUITE_MCP_ACCESS_TOKEN`, it also connects through the MCP SDK, discovers tools, reads identity and fetches the current guide. It never edits app data or spends credits, and it reports clearly when account checks were not run.
 
@@ -156,3 +156,23 @@ When the pilot prints `awaiting_api_key_revocation`, revoke only that temporary 
 The browser regression uses a separate callback origin, matching a real AI client. Version 0.9.4 also allows that registered callback origin in the consent page's `form-action` CSP: Chromium checks the final 303 destination, so `'self'` alone prevents the OAuth return navigation. Scripts, frames and arbitrary form destinations remain blocked; the callback URL still has to match the client's registered redirect URI.
 
 Version 0.9.5 normalizes the older Agent API's exact invalid/revoked-key HTTP 400 messages to authentication failures during `whoami` validation. This preserves a 401 MCP challenge and OAuth `invalid_grant` without changing the backend or treating unrelated bad requests/outages as credential failures. Public smoke checks also probe an invalid bearer key, in addition to missing credentials.
+
+## Verified production rollout — December 6, 2026
+
+The MCP runtime is from main `90bd14b3e36d49dd25b2a50c186cda29ef17bede` ([auth compatibility PR #36](https://github.com/bkarthik2299/socialsuite-agent-tools/pull/36)); the app onboarding is from `35e1a8258be90b6cf576f405035fdf2292328bb7` ([app PR #177](https://github.com/bkarthik2299/social-suite-app/pull/177)). Subsequent documentation-only merges do not change the runtime behavior or guide sources.
+
+| Boundary | Result |
+| --- | --- |
+| Public transport and discovery | Valid HTTPS, readiness, issuer/resource URLs and 401 challenges pass on custom and original Vercel hosts. |
+| OAuth browser → client | Actual production consent and a separate loopback callback complete through SDK discovery, registration and S256 PKCE. |
+| MCP → real workspace | Read-only identity/catalog and a bounded workspace overview succeed; 155 tools are discovered. No account content is included in the test output. |
+| Central guidance | All six guide topics and six resources are discovered and retrieved. |
+| Durable authorization | Refresh rotates, replay is denied, and a fresh client reconnects using the stored authorization. |
+| Revocation | Revoking the test key in the account UI makes the existing OAuth access token return 401; refresh returns 400. OAuth grant revocation returns 200. Both temporary keys are revoked. |
+| Supabase storage | Rolled-back live SQL tests pass for the secret gate, atomic single-use records, rate limits and environment isolation. All three private tables have RLS and no anon/authenticated SELECT grants; both namespaces and expiry cleanup are active. |
+| Local/protocol compatibility | All 11 connector tests pass on Node 22/24, Windows/Ubuntu. The real Chromium cross-origin consent test passes in CI. Contract checking matches the current app, including 92 direct routes and delegated workflows. Production dependency audit is clean. |
+| App onboarding | Live page displays the custom URL, defaults new keys to Read, excludes credentials from copied chat instructions, and preserves the local fallback. Focused onboarding tests and all seven MCP viewport checks pass. Production build and prerender pass; the live page has no captured browser errors. |
+
+The app's [regression run](https://github.com/bkarthik2299/social-suite-app/actions/runs/47609652311) passes all 654 unit tests, backend/database checks, build, SEO and browser shards 1–3. Shard 4 repeats two unrelated baseline failures (Notes selection and the sidebar usage badge height), also present on main before this change ([baseline run](https://github.com/bkarthik2299/social-suite-app/actions/runs/47528295957)). No checks were disabled and no unrelated app components were changed.
+
+Rollout scope: remote setup is now the default for new connections. Existing local configurations are retained rather than silently rewritten. The SDK pilot is not a claim that Claude, Codex, Hermes, Perplexity Computer and every other commercial client have each been configured; complete that client's OAuth/settings step and confirm discovery. Paid actions, real workspace edits and large prepared Super AI attachments were deliberately outside this Read-key pilot.
