@@ -48,6 +48,12 @@ const timeout = setTimeout(() => { stage = 'timed_out'; process.exitCode = 1; co
 async function shutdown() {
   if (finished) return;
   finished = true; clearTimeout(timeout);
+  if (tokens && information) {
+    try {
+      const cleanup = await fetch(new URL('/revoke', endpoint), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: information.client_id, token: tokens.refresh_token }) });
+      console.log(JSON.stringify({ oauthGrantCleanup: cleanup.status === 200 }));
+    } catch { console.error('OAuth grant cleanup could not be confirmed. Revoke the temporary API key in SocialSuite.'); }
+  }
   await Promise.all(clients.map(client => client.close().catch(() => {})));
   await new Promise(resolve => callbackServer.close(resolve));
 }
@@ -106,6 +112,7 @@ async function verify(code) {
   while (!finished) {
     await new Promise(resolve => setTimeout(resolve, 3000));
     const response = await fetch(endpoint, { method: 'GET', headers: { Authorization: `Bearer ${tokens.access_token}` } });
+    checks.lastAuthenticatedProbeStatus = response.status;
     if (response.status === 401) break;
     assert.equal(response.status, 405, 'An authenticated GET remains method-denied until key revocation makes it unauthorized');
   }
@@ -117,6 +124,7 @@ async function verify(code) {
   const revoked = await fetch(new URL('/revoke', endpoint), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: information.client_id, token: tokens.refresh_token }) });
   assert.equal(revoked.status, 200); checks.oauthGrantRevocation = true;
   stage = 'passed'; console.log(JSON.stringify({ stage, endpoint: endpoint.href, checks, cleanupClientId: information.client_id }));
+  tokens = undefined;
   await shutdown();
 }
 try { assert.equal(await auth(provider, { serverUrl: endpoint, scope: 'mcp' }), 'REDIRECT'); }

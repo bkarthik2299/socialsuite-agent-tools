@@ -18,7 +18,16 @@ type Grant = { clientId: string; apiKey: string; expires: number };
 type Token = { clientId: string; grant: string; expires: number };
 
 export async function validateApiKey(apiKey: string) {
-  return requestContext.run({ apiKey, remote: true }, () => callAgentApi('whoami'));
+  try { return await requestContext.run({ apiKey, remote: true }, () => callAgentApi('whoami')); }
+  catch (error) {
+    // Older Agent API versions classify "Invalid ... API key" as HTTP 400
+    // before their authentication error mapping. Normalize only those exact
+    // authentication messages; other 400s and outages must remain failures.
+    if (error instanceof AgentApiError && error.status === 400 && /^(?:Invalid (?:or revoked )?SocialSuite API key|SocialSuite API key (?:is required|has expired))$/i.test(error.message)) {
+      throw new AgentApiError('SocialSuite API key is no longer authorized.', 401);
+    }
+    throw error;
+  }
 }
 
 export class SocialSuiteOAuth implements OAuthServerProvider {
