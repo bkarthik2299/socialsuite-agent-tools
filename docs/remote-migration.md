@@ -1,10 +1,10 @@
 # Remote MCP migration
 
-Status: MCP 0.9.1 / skill 1.8.0 is deployed at `https://socialsuite-mcp.vercel.app/mcp`. Production readiness, OAuth discovery and unauthenticated denial checks pass. Existing user configurations remain unchanged; real-account and commercial-client pilots are required before migrating those users. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
+Status: MCP 0.9.2 / skill 1.8.0 is deployed at `https://mcp.socialsuite.app/mcp`. DNS, HTTPS, production readiness, OAuth discovery and unauthenticated denial checks pass. The original `https://socialsuite-mcp.vercel.app/mcp` endpoint also passes and retains its original OAuth issuer. Existing user configurations remain unchanged; real-account and commercial-client pilots are required before migrating those users. Existing local installations remain supported. Do not tell users to migrate until the hosted smoke tests and client pilot below pass.
 
 ## Feature baseline
 
-This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. It was checked against application main `023db95` (app PR #175). The remote release is MCP 0.9.1 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
+This change starts from MCP 0.8.0 / portable skill 1.7.0 at `93ec7ca`, rather than any older local checkout. It was checked against application main `023db95` (app PR #175). The remote release is MCP 0.9.2 / skill 1.8.0. Re-fetch both branches and rerun the contract check before release if either advances.
 
 The contract check now verifies discovery for all 92 direct Agent API dispatch routes, Image Studio routes, Analytics AI, and all delegated Super AI / Analytics / Reports actions. It checks connected Reports, arbitrary catalog metrics, keyword comparisons, SEO snapshot dates, layout, formulas, attachment limits and permission annotations. The existing workflow tests also cover collaborative note links, Analytics AI receipts, deadlines, local signed uploads and report revision conflicts.
 
@@ -135,11 +135,11 @@ Code and guidance ship together; no separate skill-copy release is needed for re
 
 ### Custom domain rollout
 
-The intended public endpoint is `https://mcp.socialsuite.app/mcp`. Vercel project assignment is complete; GoDaddy is the authoritative DNS provider. Add only the project-provided CNAME: name `mcp`, target `13fedd3c612e5b04.vercel-dns-017.com`. Keep the app's existing records and nameservers unchanged.
+The public endpoint is `https://mcp.socialsuite.app/mcp`. Vercel project assignment, DNS and HTTPS verification are complete. GoDaddy is the authoritative DNS provider; its project-provided CNAME uses name `mcp`, target `13fedd3c612e5b04.vercel-dns-017.com`. The app's existing records and nameservers remain unchanged.
 
 For MCP 0.9.2, keep `SOCIALSUITE_MCP_PUBLIC_URL=https://socialsuite-mcp.vercel.app` and set the production-only `SOCIALSUITE_MCP_ADDITIONAL_PUBLIC_URLS=https://mcp.socialsuite.app`. Deploy, then verify DNS, HTTPS, readiness, discovery and the authentication challenge at both addresses. The custom address must advertise its own issuer; the Vercel address must keep advertising the original issuer. Do not redirect MCP requests or rotate storage/encryption credentials for this change. Unknown hosts remain denied.
 
-Until these checks pass, continue using the verified Vercel address. After activation, recommend the custom address for new connections and retain the original address for existing users. Update connection examples when verification is complete.
+Both addresses pass these public checks on December 6, 2026. Recommend the custom address for new connections and retain the original address for existing users. Examples and the default smoke target use the custom address. Account-tool checks were not run without a real user's credential; these public checks do not replace the client pilot matrix.
 
 Run `npm run smoke:remote` from `mcp/socialsuite` after deployment. Without a credential it checks readiness, OAuth discovery and the authentication challenge. With `SOCIALSUITE_API_KEY` or `SOCIALSUITE_MCP_ACCESS_TOKEN`, it also connects through the MCP SDK, discovers tools, reads identity and fetches the current guide. It never edits app data or spends credits, and it reports clearly when account checks were not run.
 

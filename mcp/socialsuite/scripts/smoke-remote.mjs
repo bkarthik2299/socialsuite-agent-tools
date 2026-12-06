@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
-const endpoint = new URL(process.argv[2] || 'https://socialsuite-mcp.vercel.app/mcp');
+const endpoint = new URL(process.argv[2] || 'https://mcp.socialsuite.app/mcp');
 if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== '/mcp') throw new Error('Provide an HTTPS /mcp endpoint without embedded credentials.');
 const origin = endpoint.origin;
 const health = await fetch(origin + '/healthz'); assert.equal(health.status, 200);

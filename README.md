@@ -10,9 +10,9 @@ Connector **0.9.2** exposes **155 tools**, with portable skill **1.8.0**. It use
 
 ## Connect remotely (recommended for new connections)
 
-Use **https://socialsuite-mcp.vercel.app/mcp** in your AI client's remote MCP settings, then connect through OAuth or your own SocialSuite Agent API key. Remote users do not need Node.js, a repository clone, or copied skill references. The existing local connector remains supported during the staged migration.
+Use **https://mcp.socialsuite.app/mcp** in your AI client's remote MCP settings, then connect through OAuth or your own SocialSuite Agent API key. Remote users do not need Node.js, a repository clone, or copied skill references. The existing local connector remains supported during the staged migration.
 
-The intended custom address is **https://mcp.socialsuite.app/mcp**. It is attached to the Vercel project; DNS activation and HTTPS verification are still required before new users connect there. The original Vercel address stays supported, with its own OAuth discovery and refresh endpoints, so connected users do not need to reconnect during the domain rollout.
+The custom domain's DNS, HTTPS, readiness and OAuth discovery checks pass. The original **https://socialsuite-mcp.vercel.app/mcp** address stays supported, with its own OAuth discovery and refresh endpoints, so connected users do not need to reconnect during the domain rollout. Real-account and client pilots remain required before moving existing users.
 
 Claude, Codex, Hermes, Perplexity Computer and OpenAI agents use the same endpoint; each client controls how it configures authentication and approvals. See [Codex configuration](examples/codex-remote.example.toml), [Claude Code configuration](examples/claude-code-remote.example.json), and [the migration guide](docs/remote-migration.md). These examples are not automatically applied to anyone's configuration.
 
