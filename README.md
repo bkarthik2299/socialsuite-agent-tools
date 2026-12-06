@@ -12,7 +12,9 @@ Connector **0.9.6** exposes **155 tools**, with portable skill **1.8.0**. It use
 
 Use **https://mcp.socialsuite.app/mcp** in your AI client's remote MCP settings, then connect through OAuth or your own SocialSuite Agent API key. Remote users do not need Node.js, a repository clone, or copied skill references. The existing local connector remains supported during the staged migration.
 
-The custom domain's DNS, HTTPS, readiness and OAuth discovery checks pass. The original **https://socialsuite-mcp.vercel.app/mcp** address stays supported, with its own OAuth discovery and refresh endpoints, so connected users do not need to reconnect during the domain rollout. Real-account and client pilots remain required before moving existing users.
+Start at the app's [Social Suite MCP setup page](https://www.socialsuite.app/socialsuite-mcp). New keys default to Read; choose Write for permitted edits and paid workflows. Enter the key on the SocialSuite consent page or in the client's secure bearer-credential settings. Keep keys out of chat, copied setup prompts and source control.
+
+DNS, HTTPS, readiness and discovery checks pass. The approved real-account browser/SDK pilot also passed tool discovery, workspace reads, guide retrieval, refresh, reconnection and revocation. The original **https://socialsuite-mcp.vercel.app/mcp** address keeps its own OAuth endpoints for existing connections. Client-specific and paid/write workflow pilots remain required before moving those users; see the [verification record](docs/remote-migration.md#verified-production-rollout--december-6-2026).
 
 Claude, Codex, Hermes, Perplexity Computer and OpenAI agents use the same endpoint; each client controls how it configures authentication and approvals. See [Codex configuration](examples/codex-remote.example.toml), [Claude Code configuration](examples/claude-code-remote.example.json), and [the migration guide](docs/remote-migration.md). These examples are not automatically applied to anyone's configuration.
 
@@ -23,14 +25,14 @@ For Studio images and task files, prefer direct signed uploads for large files. 
 For local HTTP development after installing/building:
 
 ```sh
-npm run start:remote
+npm --prefix mcp/socialsuite run start:remote
 ```
 
-It binds to `127.0.0.1:3000`; callers must supply their own Agent API key in an Authorization Bearer header. It never falls back to the process's local key for remote callers. OAuth requires the explicitly configured development auth store. Production Vercel uses the existing Supabase project through the isolated MCP storage interface; the development file store must not be used there. Hosted deployment and user migration remain gated on configuration and end-to-end verification. Never expose a test server as production.
+Run that command from the repository root after building. It binds to `127.0.0.1:3000`; callers supply their own Agent API key in an Authorization Bearer header. It never falls back to the process's local key for HTTP callers. Development OAuth requires an explicitly configured development auth store. Production is already deployed on the separate `socialsuite-mcp` Vercel project, using isolated encrypted storage in the existing Supabase project. Keep the development file store on the local machine.
 
-## Install
+## Local installation (optional fallback)
 
-Requires **Node.js 22 or newer** (22 and 24 are checked in CI).
+Local stdio and development installations require **Node.js 22 or newer** (22 and 24 are checked in CI). Remote clients do not need this installation.
 
 ```bash
 git clone https://github.com/bkarthik2299/socialsuite-agent-tools.git
@@ -49,7 +51,7 @@ Create a key in SocialSuite **My Account → Agent API Keys**, or the app's **So
 
 Never commit `.env`, passwords, API keys, service-role keys or generated session tokens. Each person uses their own key. Client-provided environment variables take precedence over `.env`.
 
-## Connect your harness
+## Connect a local stdio client
 
 Run the local **stdio** MCP server with `node` and the absolute path to `mcp/socialsuite/dist/api-key-index.js`. The backend Agent API URL is an HTTP application API, not a remote MCP endpoint.
 
@@ -99,7 +101,13 @@ Read the [skill](skills/hermes/socialsuite/SKILL.md) for feature workflows. Supe
 
 ## Upgrade
 
-Release 0.8.0 supports connected keyword datasets and names, discovers any available catalog metric rather than a fixed shortlist, and documents completing a draft from one user request through save, refresh/poll and verification. Agent API 0.7.1 advertises `reports-keyword-rows` and `reports-preview`; `reports_data` returns a resolved draft presentation without publishing. Install the complete skill 1.7.0 and restart MCP connections to refresh cached schemas. Existing keys remain valid. No database migration is required.
+Remote users keep the same `/mcp` URL. Reviewed tool and skill-reference updates build together and deploy from GitHub to Vercel; fetch `socialsuite_get_workflow_guide` for each new workflow, and reload discovery when tool schemas change. There is no per-release local skill-copy step for remote clients. Infrastructure credentials and user API keys stay unchanged during ordinary releases.
+
+[Release 0.9.6](https://github.com/bkarthik2299/socialsuite-agent-tools/releases/tag/v0.9.6) includes the remote transport, live workflow guides, durable OAuth storage, real-browser consent/callback fixes, proper invalid-key challenges and trusted client rate-limit identities. The current full workflow skill is 1.8.0. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
+
+### Earlier feature releases
+
+Release 0.8.0 introduced connected keyword datasets and names, arbitrary catalog metric discovery, and a draft workflow from one request through save, refresh/poll and verification. Agent API 0.7.1 advertises `reports-keyword-rows` and `reports-preview`; `reports_data` returns a resolved draft presentation without publishing. Skill 1.7.0 accompanied that historical release; use the current deployed guide or complete offline skill for the installed release.
 
 Release 0.7.9 adds focused GA4 Organic Search and SE Ranking keyword reads to `socialsuite_analytics_dashboard`. The [Reports skill reference](skills/hermes/socialsuite/references/reports.md#seo-metrics-and-tables) covers live metric discovery, dated snapshots, and the lead inputs required for organic website attribution. The connector uses existing Agent API actions.
 
@@ -117,6 +125,10 @@ The model catalog now includes current Super AI choices and Auto; older campaign
 
 Release 0.5.2 added explicit task-card edit schemas for assignee, project, folder, campaign, date, stage and ordering, including snake_case aliases and top-level edits. Agent API 0.5.1 capability `task-card-updates` resolves member IDs, validates dates and workspace access, supports clearing fields, and keeps project/folder/campaign links consistent. The `task-recovery` capability reflects the app's private 30-day recovery behavior. The new read-only `socialsuite_analytics_seo_audit_details` tool exposes the app's latest paginated SE Ranking audit drilldowns. Update the backend and restart the MCP connection after updating the connector so clients refresh their tool schemas.
 
+### Local connector updates
+
+For an existing local checkout, update without discarding local configuration:
+
 ```bash
 git pull --ff-only
 cd mcp/socialsuite
@@ -125,20 +137,24 @@ npm run build
 npm test
 ```
 
-Recopy the complete skill folder and restart the client's MCP connection. Existing API keys remain usable. The maintained entrypoint is `dist/api-key-index.js`; `src/index.ts` and the app's `agent-connectors/hermes-mcp` directory are legacy session integrations.
+Local offline-skill users copy the current complete skill folder and restart the client's MCP connection. Existing API keys remain usable. To move to the hosted service, back up the client's existing entry, verify remote identity/discovery, then replace only its SocialSuite connection and complete OAuth. Keep local files for rollback. The maintained local entrypoint is `dist/api-key-index.js`; `src/index.ts` and the app's `agent-connectors/hermes-mcp` directory are legacy session integrations.
 
 ## Backend rollout and maintenance
 
-Release 0.5.0 adds organic social analytics, SE Ranking setup and `socialsuite_analytics_seo_credits` (136 tools), with skill 1.4.0. These features require Agent API 0.5.0 with `analytics-social-organic`, `analytics-seranking` and `analytics-seo-credits`, plus the app updates from PRs #98, #99 and #107. SE Ranking uses the client's own Project API subscription and encrypted API key; never store that key in the MCP environment or skills. Existing workflows require Agent API 0.4.0 or a compatible newer backend from `social-suite-app`, plus the app's Super AI, Analytics, Image Studio and database migrations. Ads reporting requires the ads-source migration and Analytics functions from app PR #92 (merged). Prepared attachments require the attachment migration and updated Super AI function from app PR #91, merged into app `main` on 13 October 2026. For staging or self-hosted installations, confirm the operator has deployed the matching backend before quoting files: an older Super AI backend can ignore unknown attachments. The `super-ai` capability does not identify attachment rollout. This connector change adds no database migration. Keep Agent API custom-key authentication (`verify_jwt = false`) and its own API-key validation; delegated workflows authenticate the key owner as a user and apply the app's membership checks.
+Historical feature baseline: release 0.5.0 added organic social analytics, SE Ranking setup and `socialsuite_analytics_seo_credits` (136 tools at that release), with skill 1.4.0. These features require Agent API 0.5.0 with `analytics-social-organic`, `analytics-seranking` and `analytics-seo-credits`, plus app PRs #98, #99 and #107. SE Ranking uses the client's own Project API subscription and encrypted API key; never store that key in the MCP environment or skills. Earlier workflows require Agent API 0.4.0 or a compatible newer backend, plus the app's Super AI, Analytics, Image Studio and database migrations. Ads reporting requires the ads-source migration and Analytics functions from app PR #92. Prepared attachments require the attachment migration and Super AI function from app PR #91. For staging or self-hosting, confirm those backends are deployed before quoting files; the `super-ai` capability alone does not identify attachment support.
+
+Hosted OAuth additionally uses the isolated MCP storage migration documented in the [remote runbook](docs/remote-migration.md#supabase-deployment-configuration). It is already applied in SocialSuite production and recorded in both repositories; ordinary releases do not reapply it. Keep Agent API custom-key authentication (`verify_jwt = false`) and its own API-key validation; delegated workflows authenticate the key owner as a user and apply the app's membership checks.
 
 Attachments are prepared payloads (`name`, original byte `size`, extracted `text`, and JPEG/PNG/WebP base64 `images`), not local file uploads. See the [Super AI reference](skills/hermes/socialsuite/references/super-ai.md) for limits and model changes. Ads reports preserve account currencies and provider attribution; see the [Analytics reference](skills/hermes/socialsuite/references/analytics.md).
 
-Before releasing either repository, build the connector and check against the current app checkout:
+Before releasing either repository, run these commands from `mcp/socialsuite` against the current application checkout:
 
 ```bash
 npm test
 npm run check:contract -- /absolute/path/to/social-suite
 npm audit --omit=dev
 ```
+
+For OAuth or browser changes, also run `npx playwright install chromium` and `npm run test:browser`. After deployment, run `npm run smoke:remote` against the custom hostname; its public checks include missing and invalid credentials. The separately authorized `npm run verify:live-oauth` pilot checks a real account without paid writes. Setup, cleanup and remaining pilot boundaries are in the [migration guide](docs/remote-migration.md).
 
 The contract check compares every public Super AI/Analytics/Reports backend action with the Agent API allowlist and MCP tool discovery/permission annotations. It also compares Analytics source choices and, when the checkout includes the attachment backend, prepared-file validation and limits. It needs a local app checkout because the application repository is private. Offline MCP tests cover validation, action forwarding, model selection, errors and signed uploads; backend routing tests cover workspace scope and write gates. GitHub CI tests Node 22/24, and Dependabot proposes dependency updates. Run `npm run smoke` separately for an authenticated production identity check; tests do not generate paid output or invite people.

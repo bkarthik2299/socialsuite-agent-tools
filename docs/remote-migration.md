@@ -20,7 +20,7 @@ The server supports the existing SDK v1 protocol family through 2025-11-25. This
 
 ## Skills and updates
 
-Keep full workflow sources in `skills/hermes/socialsuite/` for compatibility with existing installation paths. They are portable content despite the historical folder name. `scripts/build-guides.mjs` packages those files into the server at build time, so a reviewed release contains matching code and guides without runtime GitHub fetches.
+Keep full workflow sources in `skills/hermes/socialsuite/` for compatibility with existing installation paths. They are portable content despite the historical folder name. `mcp/socialsuite/scripts/build-guides.mjs` packages those files into the server at build time, so a reviewed release contains matching code and guides without runtime GitHub fetches.
 
 `socialsuite_get_workflow_guide` exposes overview, workflows, reports, analytics, super-ai and image-studio topics, their versions and content hashes. Read-only MCP resources expose the same guides. The initialization instructions and `whoami` tool description tell agents to retrieve the relevant guide; resources alone are not assumed to load automatically.
 
@@ -53,7 +53,7 @@ Configure these server-only environment variables on the separate `socialsuite-m
 
 Keep secrets out of GitHub and client configurations. `api/index.js` exports the stateless Express application through Vercel's Node runtime. `/healthz` reports release versions; `/readyz` additionally verifies the Supabase storage connection. Both fail closed through the shared limiter when storage is unavailable. Keep Vercel near Supabase (`sin1` for the existing Singapore project).
 
-`supabase/tests/remote_mcp_storage.sql` verifies grants, the credential gate, rate limits, single-use consumption and environment isolation in a rolled-back transaction. `scripts/smoke-storage.mjs` verifies the actual REST boundary with disposable MCP-only fixtures, including concurrent redemption from independent store instances. Neither accesses app data. Live checks are explicit; CI uses offline tests and never receives production storage credentials.
+`supabase/tests/remote_mcp_storage.sql` verifies grants, the credential gate, rate limits, single-use consumption and environment isolation in a rolled-back transaction. `mcp/socialsuite/scripts/smoke-storage.mjs` verifies the actual REST boundary with disposable MCP-only fixtures, including concurrent redemption from independent store instances. Neither accesses app data. Live checks are explicit; CI uses offline tests and never receives production storage credentials.
 
 ## File handling and Vercel limits
 
@@ -63,7 +63,7 @@ Vercel has a 4.5 MB function request/response limit. Base64 expands files, so do
 
 ## Client setup and verification matrix
 
-Use the actual deployed HTTPS `/mcp` endpoint, never the Agent API URL. No remote endpoint is live until verified.
+Use `https://mcp.socialsuite.app/mcp`, the verified production HTTPS endpoint. The Agent API URL is the upstream application API and cannot be used as an MCP connection URL. Treat other deployments as candidates until their own checks pass.
 
 | Client | Setup path | Required pilot |
 | --- | --- | --- |
@@ -99,17 +99,17 @@ These are setup targets, not claims that every commercial client has been tested
 For Claude Code project `.mcp.json` files, the opt-in migration helper defaults to read-only verification. It requires an existing named server, validates the remote identity/guide tools, backs up the exact original config, preserves unrelated entries, writes no API key, and only replaces the entry with `--apply`:
 
 ```sh
-node scripts/migrate-claude-code.mjs --config /absolute/path/to/.mcp.json --url https://your-verified-host/mcp
-node scripts/migrate-claude-code.mjs --config /absolute/path/to/.mcp.json --url https://your-verified-host/mcp --apply
+node mcp/socialsuite/scripts/migrate-claude-code.mjs --config /absolute/path/to/.mcp.json --url https://mcp.socialsuite.app/mcp
+node mcp/socialsuite/scripts/migrate-claude-code.mjs --config /absolute/path/to/.mcp.json --url https://mcp.socialsuite.app/mcp --apply
 ```
 
-Set `SOCIALSUITE_API_KEY` for the verification calls. Complete OAuth in Claude Code after applying; the migration cannot silently authorize a new client. Restore the printed backup to roll back. This helper is intentionally specific to Claude Code's project config; it does not rewrite Codex TOML, Hermes YAML or arbitrary client files.
+Run these commands from the repository root and set `SOCIALSUITE_API_KEY` for the verification calls. Complete OAuth in Claude Code after applying; the migration cannot silently authorize a new client. Restore the printed backup to roll back. This helper is intentionally specific to Claude Code's project config; it does not rewrite Codex TOML, Hermes YAML or arbitrary client files.
 
 ## Release and rollback
 
 Use GitHub as the source of truth. Require CI on both code and skill changes. Deploy a candidate build, verify it, then promote that same tested build. A skill-only update still builds a release so its guide versions/hashes match the deployed content. Keep previous artifacts available for rollback and leave the durable OAuth schema backward compatible.
 
-Before release:
+Before release, from `mcp/socialsuite`:
 
 ```sh
 npm ci
@@ -124,7 +124,7 @@ Existing `npm start`, entrypoint paths, `.env` configuration and backend contrac
 
 1. Pull current `main` and create a feature branch in this repository.
 2. Update MCP tool code and the matching skill references. For app features, run the contract check against the matching current application checkout; deploy additive backend support first when required.
-3. Increment the connector version in `mcp/socialsuite/package.json` and its lockfile, and the skill metadata version when guidance changes. The build reads those versions automatically.
+3. Increment the connector version in `mcp/socialsuite/package.json` and its lockfile, and the full workflow skill metadata version when its packaged guidance changes. The build reads those versions automatically. Update this repository's README/release status and any affected app-side setup, feature notes or `public/llms.txt`; retain clearly labelled historical verification records. README-only or optional bootstrap-skill wording changes do not change the packaged workflow-guide version.
 4. Open a PR. GitHub tests Node 22/24 on Windows and Ubuntu; Vercel builds a protected preview and independently runs the tests plus the dependency audit before accepting a deployment.
 5. Verify the preview, then merge the reviewed PR to `main`. Vercel’s existing Git integration deploys production automatically. A failed build keeps the previous production release serving requests.
 6. Verify `/readyz`, release versions, authentication and the changed workflow. Existing users keep the same endpoint and credentials; clients may need to reload discovery when tool schemas change. Guides are fetched from the matching deployed release.
@@ -137,7 +137,7 @@ Code and guidance ship together; no separate skill-copy release is needed for re
 
 The public endpoint is `https://mcp.socialsuite.app/mcp`. Vercel project assignment, DNS and HTTPS verification are complete. GoDaddy is the authoritative DNS provider; its project-provided CNAME uses name `mcp`, target `13fedd3c612e5b04.vercel-dns-017.com`. The app's existing records and nameservers remain unchanged.
 
-For MCP 0.9.2, keep `SOCIALSUITE_MCP_PUBLIC_URL=https://socialsuite-mcp.vercel.app` and set the production-only `SOCIALSUITE_MCP_ADDITIONAL_PUBLIC_URLS=https://mcp.socialsuite.app`. Deploy, then verify DNS, HTTPS, readiness, discovery and the authentication challenge at both addresses. The custom address must advertise its own issuer; the Vercel address must keep advertising the original issuer. Do not redirect MCP requests or rotate storage/encryption credentials for this change. Unknown hosts remain denied.
+The current production configuration keeps `SOCIALSUITE_MCP_PUBLIC_URL=https://socialsuite-mcp.vercel.app` and the production-only `SOCIALSUITE_MCP_ADDITIONAL_PUBLIC_URLS=https://mcp.socialsuite.app`. Each address advertises its own issuer; new users use the custom address. Verify DNS, HTTPS, readiness, discovery and the authentication challenge at both addresses after releases. Keep both configured for existing clients; do not redirect MCP requests or rotate storage/encryption credentials for this domain rollout. Unknown hosts remain denied.
 
 Both addresses pass these public checks on December 6, 2026. Recommend the custom address for new connections and retain the original address for existing users. Examples and the default smoke target use the custom address. The separately authorized real-account pilot also passed; these checks do not replace the commercial-client pilot matrix.
 
@@ -178,3 +178,5 @@ The app's [regression run](https://github.com/bkarthik2299/social-suite-app/acti
 Rollout scope: remote setup is now the default for new connections. Existing local configurations are retained rather than silently rewritten. The SDK pilot is not a claim that Claude, Codex, Hermes, Perplexity Computer and every other commercial client have each been configured; complete that client's OAuth/settings step and confirm discovery. Paid actions, real workspace edits and large prepared Super AI attachments were deliberately outside this Read-key pilot.
 
 The production log review found SDK `express-rate-limit` forwarding-header warnings on OAuth endpoints. Version 0.9.6 supplies the SDK's authorization, registration, token and revocation limiters with the same keyed, privacy-preserving client identifier as the distributed limiter. Vercel's trusted client header takes precedence; outside Vercel, forwarding headers are ignored. IPv6 subnets share a bucket. The SDK's endpoint-specific limits and the shared database limit both remain enabled, and Express `trust proxy` remains false. Tests verify all four endpoints receive the injected key and that different platform client addresses are separated without accepting a spoofed alternate header.
+
+After 0.9.6 deployed from `e6384d2fec139fe49857c174aee0aaa62f3579c0`, public smoke checks passed on both addresses. Probes of `/register`, `/authorize`, `/token` and `/revoke` returned the expected 201/200/400/200 statuses without granting account access. The new deployment's Vercel runtime-log view showed no matching warnings after those probes. The app repository's [remote MCP guide](https://github.com/bkarthik2299/social-suite-app/blob/main/docs/remote-mcp.md) records the frontend/backend release responsibilities; this document owns the detailed hosted MCP runbook.
