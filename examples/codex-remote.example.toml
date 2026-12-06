@@ -1,5 +1,5 @@
 [mcp_servers.socialsuite]
-url = "https://socialsuite-mcp.vercel.app/mcp"
+url = "https://mcp.socialsuite.app/mcp"
 # For API-key authentication, uncomment the next line and set this environment
 # variable in the process running Codex. Otherwise use Codex's MCP OAuth flow.
 # bearer_token_env_var = "SOCIALSUITE_API_KEY"
