@@ -74,6 +74,8 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     assert.equal(data(slow.result).identity,'Bearer ss_read_alice','A body arriving after authentication must retain the correct caller credential');
     assert.equal((await tool(alice, 'ensure_project', { name: 'Test' })).isError, true);
     assert.equal(data(await tool(bob, 'ensure_project', { name: 'Test' })).identity, 'Bearer ss_write_bob');
+    assert.equal(data(await tool(bob, 'create_account_api_key', { name: 'Write default fixture' })).input.permission, 'write');
+    assert.equal(data(await tool(bob, 'create_account_api_key', { name: 'Explicit Read fixture', permission: 'read' })).input.permission, 'read');
     unavailable = true;
     assert.equal((await fetch(base + '/mcp', { method: 'POST', headers: { Authorization: 'Bearer ss_read_alice' } })).status, 503);
     unavailableStatus = 400;

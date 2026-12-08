@@ -1,6 +1,6 @@
 {
   "name": "socialsuite-agent-mcp",
-  "version": "0.9.6",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "bin": {
@@ -14,6 +14,7 @@
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:browser": "npm run build && playwright test",
     "verify:live-oauth": "node scripts/verify-live-oauth.mjs",
+    "verify:live-device": "node scripts/verify-live-device.mjs",
     "check:contract": "node --import tsx scripts/check-contract.mjs",
     "start:remote": "node dist/remote-index.js",
     "smoke:remote": "node scripts/smoke-remote.mjs"

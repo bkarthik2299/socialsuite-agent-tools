@@ -899,8 +899,8 @@ registerGatewayTool(
 registerGatewayTool(
   'socialsuite_create_account_api_key',
   'Create SocialSuite account API key',
-  'Create a new Agent API key for the API key owner. The secret is returned once.',
-  { name: z.string().min(1), permission: apiKeyPermissionSchema.default('read') },
+  'Create a new Agent API key for the API key owner. Defaults to Write; choose Read for inspection only. The secret is returned once. Existing workspace permissions still apply.',
+  { name: z.string().min(1), permission: apiKeyPermissionSchema.default('write') },
   'create_account_api_key',
 );
 

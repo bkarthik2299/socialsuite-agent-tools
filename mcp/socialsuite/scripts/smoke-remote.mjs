@@ -17,11 +17,12 @@ const metadata = await (await fetch(origin + '/.well-known/oauth-protected-resou
 assert.equal(metadata.resource, endpoint.href);
 const authorization = await (await fetch(origin + '/.well-known/oauth-authorization-server')).json();
 assert.equal(authorization.issuer, origin + '/');
-for (const field of ['authorization_endpoint', 'token_endpoint', 'registration_endpoint', 'revocation_endpoint']) {
+for (const field of ['authorization_endpoint', 'token_endpoint', 'registration_endpoint', 'revocation_endpoint', 'device_authorization_endpoint']) {
   assert.equal(new URL(authorization[field]).origin, origin, `${field} must remain on this OAuth issuer`);
 }
 assert.ok(authorization.code_challenge_methods_supported.includes('S256'));
 assert.ok(authorization.grant_types_supported.includes('refresh_token'));
+assert.ok(authorization.grant_types_supported.includes('urn:ietf:params:oauth:grant-type:device_code'));
 const credential = process.env.SOCIALSUITE_API_KEY || process.env.SOCIALSUITE_MCP_ACCESS_TOKEN;
 let toolCount;
 if (credential) {

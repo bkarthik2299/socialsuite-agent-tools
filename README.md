@@ -6,13 +6,15 @@ The maintained MCP connector and portable Social Suite skill for Claude, Codex, 
 
 **Separate public repository:** https://github.com/bkarthik2299/socialsuite-agent-tools
 
-Connector **0.9.6** exposes **155 tools**, with portable skill **1.8.0**. It uses a SocialSuite Agent API key.
+Connector **0.10.0** exposes **155 tools**, with portable skill **1.8.1**. It uses a SocialSuite Agent API key.
 
 ## Connect remotely (recommended for new connections)
 
 Use **https://mcp.socialsuite.app/mcp** in your AI client's remote MCP settings, then connect through OAuth or your own SocialSuite Agent API key. Remote users do not need Node.js, a repository clone, or copied skill references. The existing local connector remains supported during the staged migration.
 
-Start at the app's [Social Suite MCP setup page](https://www.socialsuite.app/socialsuite-mcp). New keys default to Read; choose Write for permitted edits and paid workflows. Enter the key on the SocialSuite consent page or in the client's secure bearer-credential settings. Keep keys out of chat, copied setup prompts and source control.
+Start at the app's [Social Suite MCP setup page](https://www.socialsuite.app/socialsuite-mcp). Reuse your existing key. New app/MCP-created keys default to Write for permitted edits and paid workflows; choose Read for inspection only. Existing Read keys retain their permissions. Enter the key on the SocialSuite approval page or in the client's secure bearer-credential settings. Keep keys out of chat, copied setup prompts and source control.
+
+**Cloud, SSH and headless agents:** use RFC 8628 device authorization. Open the agent's complete verification link, confirm the matching connection code, and enter your existing key once. The browser stays on a SocialSuite success page while the agent polls and finishes automatically; no callback URL needs copying. Current Hermes supports [this device configuration](examples/hermes-remote-device.example.yaml) and `hermes mcp login socialsuite --flow device` on the same host/profile as its gateway. Desktop clients with a reachable callback keep their normal browser OAuth. Each client must support and select the appropriate flow; a server update cannot change a client's login mode. See [headless sign-in](docs/remote-migration.md#cloud-and-headless-sign-in).
 
 DNS, HTTPS, readiness and discovery checks pass. The approved real-account browser/SDK pilot also passed tool discovery, workspace reads, guide retrieval, refresh, reconnection and revocation. The original **https://socialsuite-mcp.vercel.app/mcp** address keeps its own OAuth endpoints for existing connections. Client-specific and paid/write workflow pilots remain required before moving those users; see the [verification record](docs/remote-migration.md#verified-production-rollout--december-6-2026).
 
@@ -103,7 +105,7 @@ Read the [skill](skills/hermes/socialsuite/SKILL.md) for feature workflows. Supe
 
 Remote users keep the same `/mcp` URL. Reviewed tool and skill-reference updates build together and deploy from GitHub to Vercel; fetch `socialsuite_get_workflow_guide` for each new workflow, and reload discovery when tool schemas change. There is no per-release local skill-copy step for remote clients. Infrastructure credentials and user API keys stay unchanged during ordinary releases.
 
-[Release 0.9.6](https://github.com/bkarthik2299/socialsuite-agent-tools/releases/tag/v0.9.6) includes the remote transport, live workflow guides, durable OAuth storage, real-browser consent/callback fixes, proper invalid-key challenges and trusted client rate-limit identities. The current full workflow skill is 1.8.0. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
+Connector 0.10.0 adds device authorization for cloud/headless clients and a Write default for newly created MCP keys, preserving the existing browser, refresh and revocation flows. The current full workflow skill is 1.8.1. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
 
 ### Earlier feature releases
 

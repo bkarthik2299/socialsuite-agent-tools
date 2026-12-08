@@ -2,7 +2,7 @@
 name: socialsuite
 description: Use SocialSuite MCP tools to manage workspace content, brand guides, Super AI chats and drafts, Analytics, connected and manual DIY Reports with branding, Image Studio, tasks, calendar, notes, and client reviews from MCP-compatible agents.
 metadata:
-  version: "1.8.0"
+  version: "1.8.1"
   author: SocialSuite
   hermes:
     tags: [socialsuite, social-media, mcp, campaigns, brand-guides]
@@ -18,6 +18,8 @@ Use this skill whenever the user asks to inspect, create, update, organize, or r
 This skill works with Claude, Codex, Hermes, ChatGPT/OpenAI clients, Perplexity Computer and other compatible MCP clients. Use discovered tool names; client prefixes differ. If `socialsuite_get_workflow_guide` is available, fetch the current overview and the relevant topic before working. Its content is the reference for the connected release; do not use stale copied references in preference to that release. Topic names: `overview`, `workflows`, `reports`, `analytics`, `super-ai`, `image-studio`. Clients without local skills follow the same sequence from the MCP server instructions and guide tool description.
 
 Remote uploads cannot read a local path. Send `fileName` and `dataBase64` to upload tools, or use the matching prepare-upload tool and PUT bytes directly from the client. Keep local stdio for clients that cannot transfer attachments. Never read server-local files through a remote tool.
+
+For remote connection setup, use `https://mcp.socialsuite.app/mcp`. Cloud/SSH/headless clients should use the advertised RFC 8628 device flow and poll automatically after browser approval. A loopback callback on another machine cannot receive the browser return. Current Hermes supports `oauth.flow: device` and `hermes mcp login socialsuite --flow device` on the same host/profile as its gateway; use the configured server name. Desktop clients with reachable callbacks can retain browser OAuth. Reuse the user's existing key in the SocialSuite approval page or supported secure bearer settings; keep credentials and callback URLs out of chat. New keys default to Write; explicit Read and existing key permissions remain unchanged. See the repository's remote migration guide for client setup.
 
 ## First Move
 
