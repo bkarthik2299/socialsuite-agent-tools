@@ -1,6 +1,6 @@
 # Remote MCP migration
 
-Release target: MCP 0.10.0 / skill 1.8.1 at `https://mcp.socialsuite.app/mcp`, adding device authorization and Write defaults. The December 6 production baseline and its explicitly authorized real-account browser/SDK pilot are recorded below. The original Vercel address retains its own issuer. Existing user configurations and key permissions remain unchanged; client-specific and paid/write workflow pilots are still required before migrating those users. Local installations remain supported.
+Current release: MCP 0.10.0 / skill 1.8.1 at `https://mcp.socialsuite.app/mcp`, adding device authorization and Write defaults. December 8 deployment verification and the December 6 real-account browser/SDK pilot are recorded below. The original Vercel address retains its own issuer. Existing user configurations and key permissions remain unchanged; client-specific and paid/write workflow pilots are still required before migrating those users. Local installations remain supported.
 
 ## Cloud and headless sign-in
 
@@ -22,6 +22,16 @@ Device state, approval nonces and poll tickets use the existing encrypted shared
 `npm test` covers cross-instance approval/polling, wrong clients/resources/scopes, CSRF, invalid keys, cancellation, expiry, backoff, concurrent approvals/redemption, refresh, replay and revocation. `npm run test:browser` runs a real Chromium browser through both PKCE and hosted device approval, with the cloud polling agent using a separate store/provider instance and no callback listener during the device flow.
 
 After deployment run `npm run smoke:remote` and `npm run verify:live-device` from `mcp/socialsuite`, against both public endpoint URLs. The latter verifies discovery, pending, hosted cancellation, denial and replay with no account access. If an explicitly authorized account key is supplied through `SOCIALSUITE_API_KEY`, it also verifies approval, 155-tool discovery, identity, refresh and OAuth grant revocation; it does not revoke that underlying key, edit content or run paid tools. Account-key verification and every commercial client remain distinct from the no-account live cancellation probe.
+
+### Verified device rollout — December 8, 2026
+
+[MCP PR #40](https://github.com/bkarthik2299/socialsuite-agent-tools/pull/40) merged as `7b150aa995bef7c175303cc063f400793df6de83`. Vercel production deployment `dpl_CyX1oC7iQWicrGZ28Z3rgqqJibTa` completed. Both public `/healthz` responses report connector 0.10.0 and skill 1.8.1. Both public smoke checks passed readiness, issuer-local OAuth discovery, device grant advertisement and missing/invalid credential rejection. Both live device probes passed pending, hosted cancellation without a redirect, denial and replay rejection using the existing production shared store. These probes granted no account access.
+
+All 16 protocol checks passed, including a TTL-enforcing shared-store fixture; the real Chromium check passed both registered-callback PKCE and callback-free device approval with automatic token polling on a separate provider/store instance. The Node 22/24 × Windows/Ubuntu matrix and browser CI job all passed. The 155-tool contract matched current app main, the dependency audit reported zero vulnerabilities, and both updated skills validated. The production runtime-log page showed no console entries for this deployment after the probes; this is a console-log observation, not an account-workflow test.
+
+The companion [app PR #179](https://github.com/bkarthik2299/social-suite-app/pull/179) contains Write-default onboarding, secret-free cloud-aware setup prompts and the application documentation updates. Local verification passed 655 app unit tests across the initial run and an environment-corrected rerun of three suites, all seven MCP viewport checks, production build/prerender and SEO checks. No real-account device approval, paid actions or individual commercial-client connection was claimed from the no-account probes.
+
+Hermes's current native device CLI prints the verification URI and public code. An agent can present SocialSuite's prefilled link as `https://mcp.socialsuite.app/device?user_code=DISPLAYED-CODE` using that public code, avoiding manual code entry. The page still displays the code for comparison. After the user submits their key, polling completes sign-in automatically. Never put the private `device_code`, API key or OAuth token in this link.
 
 ## Feature baseline
 
