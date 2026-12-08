@@ -1,0 +1,15 @@
+# Merge this entry into the active Hermes profile on the gateway's host.
+# Requires a Hermes version supporting RFC 8628 device login.
+mcp_servers:
+  socialsuite:
+    url: https://mcp.socialsuite.app/mcp
+    auth: oauth
+    oauth:
+      flow: device
+      scope: mcp
+      timeout: 600
+# Then, on that same host/profile:
+# hermes mcp login socialsuite --flow device
+# Open the verification_uri_complete link, check the displayed code, and enter
+# your existing Agent API key only on SocialSuite. Hermes polls automatically.
+# Never paste your API key or a callback URL into chat.

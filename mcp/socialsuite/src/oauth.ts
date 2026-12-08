@@ -8,6 +8,7 @@ import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import type { CredentialStore } from './auth-store.js';
 import { callAgentApi, AgentApiError } from './gateway.js';
 import { requestContext } from './request-context.js';
+import { installDeviceAuthorization } from './device-auth.js';
 
 const random = () => randomBytes(32).toString('base64url');
 const now = () => Math.floor(Date.now() / 1000);
@@ -63,6 +64,7 @@ export class SocialSuiteOAuth implements OAuthServerProvider {
     res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Connect SocialSuite</title><style>body{font:16px system-ui;max-width:520px;margin:64px auto;padding:24px;color:#172033}input,button{display:block;box-sizing:border-box;width:100%;padding:12px;margin:16px 0}button{background:#244cc7;color:white;border:0;border-radius:8px}</style><h1>Connect SocialSuite</h1><p>Connect <strong>${escape(client.client_name || 'this AI client')}</strong> to the workspace and permissions of your SocialSuite Agent API key.</p><p>Return address: ${escape(new URL(params.redirectUri).origin)}</p><p>Create or copy your key in SocialSuite → My Account → Agent API Keys. A read key allows inspection; a write key also allows permitted edits and paid workflows. Connecting does not run those workflows.</p><form method="post" action="/consent"><input type="hidden" name="pending" value="${pending}"><label>Agent API key<input type="password" name="apiKey" required autocomplete="off" maxlength="1024"></label><button type="submit">Connect this workspace</button></form><p>Close this page to cancel. Revoke the API key in SocialSuite to disconnect its access.</p></html>`);
   }
   install(app: Express) {
+    installDeviceAuthorization(app, this, this.store, validateApiKey, (client, grant) => this.issue(client, grant), this.options.rateLimitKey);
     // Keep the SDK's endpoint-specific limits, but use the same trusted client
     // identity as the distributed limiter on a hosted reverse proxy.
     const limits = this.options.rateLimitKey ? { rateLimit: { keyGenerator: this.options.rateLimitKey } } : undefined;

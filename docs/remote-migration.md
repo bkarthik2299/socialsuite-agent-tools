@@ -1,6 +1,27 @@
 # Remote MCP migration
 
-Status: the release is MCP 0.9.6 / skill 1.8.0 at `https://mcp.socialsuite.app/mcp`. DNS, HTTPS, readiness, discovery and invalid/missing credential checks pass at both public addresses. An explicitly authorized real-account browser/SDK pilot passed consent, all 155 tools, bounded workspace reads, all guide/resource topics, refresh rotation/replay denial, reconnection, underlying-key revocation and OAuth grant revocation. The original Vercel address retains its own issuer. The live app now defaults to remote onboarding. Existing user configurations remain unchanged; client-specific and paid/write workflow pilots are still required before migrating those users. Local installations remain supported.
+Release target: MCP 0.10.0 / skill 1.8.1 at `https://mcp.socialsuite.app/mcp`, adding device authorization and Write defaults. The December 6 production baseline and its explicitly authorized real-account browser/SDK pilot are recorded below. The original Vercel address retains its own issuer. Existing user configurations and key permissions remain unchanged; client-specific and paid/write workflow pilots are still required before migrating those users. Local installations remain supported.
+
+## Cloud and headless sign-in
+
+The browser and agent can run on different machines. A callback such as `127.0.0.1:27890` points to the browser's own machine; it cannot reach a listener on a cloud Hermes host. Copying the failed callback URL into chat was a manual workaround. Use device authorization for this situation.
+
+1. Add `https://mcp.socialsuite.app/mcp` as a Streamable HTTP server using a device-capable client. The authorization metadata advertises `/device_authorization` and `urn:ietf:params:oauth:grant-type:device_code`. Device-only dynamic registration permits omitted/empty redirect URIs.
+2. For current Hermes, merge [the device example](../examples/hermes-remote-device.example.yaml) into the active gateway profile, set `oauth.flow: device`, and run `hermes mcp login socialsuite --flow device` on that same host/profile. Substitute the configured server name. Initial device login runs in that terminal context, rather than a dashboard/background reconnect. See [Hermes's device login reference](https://hermesagent.com/docs/reference/mcp-config-reference#device-code-login-rfc-8628).
+3. The agent prints `verification_uri_complete` and the matching public `user_code`, then keeps polling. Open that link, check the code, and enter your existing Agent API key once. The SocialSuite success page stays hosted; the agent receives tokens automatically. Never paste an API key, OAuth token, device secret or callback URL into chat.
+4. Tokens go into the client's credential store; existing refresh/revocation apply. Verify identity, catalog and overview before switching a working connection. Do not remove existing credentials until the new connection passes discovery.
+
+Desktop clients with a reachable registered callback retain S256 PKCE browser OAuth. Other clients choose their own authentication implementation; device authorization support must exist in the client. If neither device login nor a reachable callback is available, use supported secure bearer settings or report the unsupported step. Merely changing the MCP URL does not change a client's selected login flow.
+
+New keys created through the app or MCP key-creation tool default to Write. Explicit Read remains available; existing keys are never upgraded. Backend workspace, credit and workflow approval checks remain enforced. The app sends the selected permission explicitly; the Agent API's legacy fallback for raw requests omitting permission is unchanged.
+
+Device state, approval nonces and poll tickets use the existing encrypted shared store, with issuer/client/resource binding, ten-minute expiry, strict Origin/cookie checks, a human-verifiable code, five-second polling with `slow_down`, and atomic single-use redemption. The browser never sees the device secret or tokens. No database migration, credential rotation, DNS change or invalidation of existing OAuth grants is needed. New device records are additive; rolling back removes new device logins but existing issued access/refresh records remain compatible.
+
+### Device verification
+
+`npm test` covers cross-instance approval/polling, wrong clients/resources/scopes, CSRF, invalid keys, cancellation, expiry, backoff, concurrent approvals/redemption, refresh, replay and revocation. `npm run test:browser` runs a real Chromium browser through both PKCE and hosted device approval, with the cloud polling agent using a separate store/provider instance and no callback listener during the device flow.
+
+After deployment run `npm run smoke:remote` and `npm run verify:live-device` from `mcp/socialsuite`, against both public endpoint URLs. The latter verifies discovery, pending, hosted cancellation, denial and replay with no account access. If an explicitly authorized account key is supplied through `SOCIALSUITE_API_KEY`, it also verifies approval, 155-tool discovery, identity, refresh and OAuth grant revocation; it does not revoke that underlying key, edit content or run paid tools. Account-key verification and every commercial client remain distinct from the no-account live cancellation probe.
 
 ## Feature baseline
 
