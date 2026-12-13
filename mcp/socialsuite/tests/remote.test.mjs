@@ -83,11 +83,11 @@ test('remote MCP: isolated credentials, full discovery, live guides, file safety
     unavailableStatus = 502;
     unavailable = false;
     assert.equal((await alice.listTools()).tools.length, 155);
-    for (const topic of ['overview', 'workflows', 'reports', 'analytics', 'super-ai', 'image-studio']) {
+    for (const topic of ['overview', 'workflows', 'reports', 'analytics', 'super-ai', 'image-studio', 'tool-map']) {
       const guide = data(await tool(alice, 'get_workflow_guide', { topic }));
       assert.ok(guide.markdown.length > 100); assert.equal(guide.revision.length, 64);
     }
-    assert.equal((await alice.listResources()).resources.length, 6);
+    assert.equal((await alice.listResources()).resources.length, 7);
     assert.match((await alice.readResource({ uri: 'socialsuite://guides/reports' })).contents[0].text, /report/i);
     const before = calls.length;
     assert.equal((await tool(bob, 'upload_studio_image', { filePath: '/etc/passwd' })).isError, true);

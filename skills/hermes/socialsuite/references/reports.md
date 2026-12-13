@@ -40,6 +40,12 @@ Each dataset has a stable UUID `id`, `grain` (`total`, `month`, `campaign`, `key
 
 Blocks have UUID `id`, `type` (`table`, `kpi`, `chart`, `text`, `heading`, `divider`), `title`, `description` and boolean `internal`. Table/KPI/chart blocks reference `tableId`; KPI/chart blocks also reference `columnId`. Charts use `chart: line|bar|donut`; a KPI may have numeric `target`. Commentary uses `text`. Internal blocks are excluded from published presentations and exports but can feed calculations. Preserve internal data during editing.
 
+## Source queue and failure status
+
+Inspect `reports_data.jobs` and warnings even when cached values exist. Queued/running means the requested refresh is pending; a failed job or enqueue warning is a source failure, not a zero result. The app exposes these states beside the report. On failure, retain existing manual inputs and report any cached data as previously cached with its coverage dates. Stop polling terminal failures and identify the affected source and returned error. A saved report or older cache does not prove the requested period refreshed successfully. Retry a refresh only after addressing the error or when the user requests it; do not loop force-refresh calls.
+
+SEO snapshot reads return only the projected SEO fields needed by the report. Do not infer that raw provider payloads or unrelated private Analytics fields are present in a report preview. Use the dedicated scoped Analytics reads for an authorized drilldown.
+
 ## Table layouts and snapshots
 
 The table's top-right icon controls are **Horizontal** and **Vertical**, with accessible labels/tooltips. Vertical is stored as `dataset.layout: "transposed"`; never send `"vertical"` as the API value. Horizontal uses `"horizontal"`. Use connector 0.7.6 or newer to preserve or edit layout, with a Reports backend that supports the layout field (app PR #147 or later). Retain an existing layout when changing other fields; older datasets may omit it.

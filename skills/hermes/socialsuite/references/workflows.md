@@ -153,6 +153,10 @@ Use the returned `noteUrl` to open the note or share it with someone who already
 
 When changing only the title or project, send only those fields in `updates`. An MCP edit with `updates.content` replaces the whole BlockNote document and can reset the collaboration history. Read the current note before an intentional replacement. Use the browser editor for live co-editing. Treat collaboration state and revision fields as internal app metadata.
 
+The app displays the note creator beside the save status; preserve `created_by` and do not infer authorship from the last editor. Personal pins affect only the signed-in user's ordering, not shared note content. Pin/unpin is currently an app action; `list_notes` returns update-time order without personal pin state.
+
+The browser editor supports image paste and uploads of nonempty PNG, JPEG, GIF, WebP and AVIF files up to 10 MB. Stored `note-image:` references resolve to temporary signed URLs for authorized viewers. Preserve those references when retaining image blocks; do not replace them with expiring URLs or invent storage paths. Notes image upload has no dedicated MCP route. Studio/task upload tools do not create Notes image references. Use the note's private app link for image insertion and live co-editing. Hyperlinks are styled distinctly in the editor; keep link targets when editing rich text.
+
 ## Feed Monitor
 
 Use dedicated Feed Monitor tools:
@@ -200,7 +204,7 @@ Do not change organization roles or settings unless the user explicitly asks and
 
 ## App features without Agent API routes
 
-Personal note pins, the notification inbox, the detailed credit Activity log, and Password Vault folder management currently use app workflows without dedicated Agent API routes. Do not invent MCP tools or use generic table writes to emulate these private operations. Link the user to the matching app surface. Task edits and comments can trigger notifications through the backend; that does not imply inbox-management support.
+Personal note pins, the notification inbox, the detailed credit Activity log, and the Password Vault folder view currently use app workflows without dedicated Agent API routes. Do not invent MCP tools or use generic table writes to emulate these private operations. Link the user to the matching app surface. Task edits and comments can trigger notifications through the backend; that does not imply inbox-management support.
 
 ## Password Vault
 
@@ -212,6 +216,8 @@ Use Password Vault tools, not generic table writes:
 - `socialsuite_delete_vault_credential`
 
 By default, list results omit encrypted passwords. Only request `includeEncryptedPassword: true` when the user explicitly asks for credential migration or auditing. Creating/updating with plain `password` requires the deployed Agent API to have the same vault encryption key as the app; otherwise use `encryptedPassword`.
+
+Vault folders correspond to workspace projects, not the campaign `folders` table or a separate vault folder entity. Read projects with `socialsuite_list_projects` and match each credential's `project_id`. Create an entry in a project with `projectId`; move an existing entry with `socialsuite_update_vault_credential` and `updates: { "projectId": "<project-id>" }`. Clear it with `updates: { "projectId": null }` for Unassigned. Omit the field to retain its current assignment, and do not resend passwords when only moving an entry. The app also displays credentials whose project is no longer available under Unassigned. Verify the returned `project_id`. List results are limited (up to 250) and do not support a project filter or pagination; do not claim a complete inventory when the limit is reached.
 
 ## AI Agents And Credits
 

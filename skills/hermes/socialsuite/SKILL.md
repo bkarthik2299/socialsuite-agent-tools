@@ -2,7 +2,7 @@
 name: socialsuite
 description: Use SocialSuite MCP tools to manage workspace content, brand guides, Super AI chats and drafts, Analytics, connected and manual DIY Reports with branding, Image Studio, tasks, calendar, notes, and client reviews from MCP-compatible agents.
 metadata:
-  version: "1.8.1"
+  version: "1.9.0"
   author: SocialSuite
   hermes:
     tags: [socialsuite, social-media, mcp, campaigns, brand-guides]
@@ -15,7 +15,7 @@ Use this skill whenever the user asks to inspect, create, update, organize, or r
 
 ## Remote and local clients
 
-This skill works with Claude, Codex, Hermes, ChatGPT/OpenAI clients, Perplexity Computer and other compatible MCP clients. Use discovered tool names; client prefixes differ. If `socialsuite_get_workflow_guide` is available, fetch the current overview and the relevant topic before working. Its content is the reference for the connected release; do not use stale copied references in preference to that release. Topic names: `overview`, `workflows`, `reports`, `analytics`, `super-ai`, `image-studio`. Clients without local skills follow the same sequence from the MCP server instructions and guide tool description.
+This skill works with Claude, Codex, Hermes, ChatGPT/OpenAI clients, Perplexity Computer and other compatible MCP clients. Use discovered tool names; client prefixes differ. If `socialsuite_get_workflow_guide` is available, fetch the current overview and the relevant topic before working. Its content is the reference for the connected release; do not use stale copied references in preference to that release. Topic names: `overview`, `workflows`, `reports`, `analytics`, `super-ai`, `image-studio`, `tool-map`. Clients without local skills follow the same sequence from the MCP server instructions and guide tool description.
 
 Remote uploads cannot read a local path. Send `fileName` and `dataBase64` to upload tools, or use the matching prepare-upload tool and PUT bytes directly from the client. Keep local stdio for clients that cannot transfer attachments. Never read server-local files through a remote tool.
 
