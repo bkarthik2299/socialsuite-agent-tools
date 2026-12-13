@@ -2,7 +2,7 @@
 name: socialsuite
 description: Use SocialSuite MCP tools to manage workspace content, brand guides, Super AI chats and drafts, Analytics, connected and manual DIY Reports with branding, Image Studio, tasks, calendar, notes, and client reviews from MCP-compatible agents.
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
   author: SocialSuite
   hermes:
     tags: [socialsuite, social-media, mcp, campaigns, brand-guides]
@@ -52,7 +52,7 @@ Prefer workflow-specific tools over generic row tools:
 - Standalone Image Studio: read [references/image-studio.md](references/image-studio.md) for image generation/editing, prompt tools, uploads, collections, favorites, and campaign drafts.
 - Task references: `socialsuite_list_task_attachments`, `socialsuite_upload_task_attachment`, and `socialsuite_set_task_attachments`; read the attachment workflow before editing reference lists.
 - Team membership: `socialsuite_update_team_member_role` and `socialsuite_remove_team_member` use membership IDs from `socialsuite_list_team`.
-- Tasks: `socialsuite_list_tasks`, `socialsuite_update_task`, `socialsuite_move_task`, task comment tools, and task stage tools
+- Tasks: check `task-board-v2` for checklists, repeats and `socialsuite_bulk_update_tasks`. Selection alone is read-only. Follow the [task workflow](references/workflows.md#tasks-and-calendar) and use `socialsuite_list_tasks`, `socialsuite_update_task`, `socialsuite_move_task`, task comment tools, and task stage tools
 - Calendar: use `socialsuite_list_calendar_events` for events and `socialsuite_list_task_deadlines` for dated tasks. See [Tasks and Calendar](references/workflows.md#tasks-and-calendar).
 - Notes: use `socialsuite_list_notes`, `socialsuite_create_note`, `socialsuite_update_note` and `socialsuite_delete_note`. See [Notes](references/workflows.md#notes) for private links and collaborative editing.
 - Password Vault: `socialsuite_list_vault_credentials`, `socialsuite_create_vault_credential`, `socialsuite_update_vault_credential`, `socialsuite_delete_vault_credential`
