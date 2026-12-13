@@ -52,6 +52,10 @@
 | Task references | `socialsuite_list_task_attachments`, `socialsuite_upload_task_attachment`, `socialsuite_prepare_task_attachment_upload`, `socialsuite_set_task_attachments` |
 | Team membership | `socialsuite_update_team_member_role`, `socialsuite_remove_team_member` |
 
+## Current brand and personal workflows
+
+Read [brand-guide.md](brand-guide.md) for the Brand Guide v2 tools, private documents, free live brief and explicit compilation. Use `socialsuite_list_note_pins` / `socialsuite_set_note_pinned`, `socialsuite_prepare_note_image_upload` / `socialsuite_upload_note_image` / `socialsuite_list_note_images`, `socialsuite_list_notifications` / `socialsuite_mark_notifications_read`, and `socialsuite_get_credit_activity` for the corresponding current app features. Check capabilities first. Pins, recipient inbox rows, private files and credit ledgers are intentionally not exposed as generic tables.
+
 ## Generic Tools
 
 Use these scoped API-key tools only when a preferred tool does not fit:

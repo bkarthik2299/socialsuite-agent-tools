@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-const topics = ['overview', 'workflows', 'reports', 'analytics', 'super-ai', 'image-studio', 'tool-map'];
+const topics = ['overview', 'workflows', 'reports', 'analytics', 'super-ai', 'image-studio', 'tool-map', 'brand-guide'];
 const guides = {};
 for (const topic of topics) {
   const relative = topic === 'overview' ? 'SKILL.md' : `references/${topic}.md`;

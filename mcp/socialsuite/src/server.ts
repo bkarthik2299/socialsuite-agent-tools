@@ -4,6 +4,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod/v4';
 import { config } from './config.js';
 import { callAgentApi, textResult } from './gateway.js';
+import { registerBrand } from './brand.js';
+import { registerPersonal } from './personal.js';
 import { registerExtensions } from './extensions.js';
 import { registerWorkflows } from './workflows.js';
 import { registerReports } from './reports.js';
@@ -74,6 +76,8 @@ const server = new McpServer({
   version: connectorVersion,
 }, { instructions: serverInstructions });
 registerGuides(server);
+registerBrand(server);
+registerPersonal(server);
 
 const gatewayTool = (action: string) => async (input: Record<string, unknown> = {}) =>
   textResult(await callAgentApi(action, input));
@@ -192,7 +196,7 @@ server.registerTool(
   'socialsuite_setup_brand_from_website',
   {
     title: 'Set up SocialSuite brand from website',
-    description: 'Create/find project and brand guide, run website research, compile the knowledge base, and return the brand bundle.',
+    description: 'Set up a new brand using website research v2 and compile its knowledge (two credits; require authorization). Existing matching guides return requiresReview without changing fields or saved knowledge. Use research_brand_website for selective refresh. Check the brand-guide workflow guide and backend capability.',
     inputSchema: {
       projectName: z.string().min(1),
       brandName: z.string().min(1),
@@ -742,8 +746,8 @@ registerGatewayTool(
 registerGatewayTool(
   'socialsuite_update_brand_guide',
   'Update SocialSuite brand guide',
-  'Update brand guide fields such as voice, visual direction, terms, and custom sections.',
-  { guideId: z.string().min(1), updates: jsonObjectSchema },
+  'Update only selected brand fields. Send expectedUpdatedAt from get_brand_bundle to reject stale edits. Preserves saved AI knowledge and records field history. Scope fields/ownership cannot be reassigned. Use compile_brand_knowledge only for explicit replacement.',
+  { guideId: z.string().min(1), expectedUpdatedAt: z.string().nullable().optional(), updates: jsonObjectSchema },
   'update_brand_guide',
 );
 

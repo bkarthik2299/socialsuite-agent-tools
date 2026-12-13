@@ -4,7 +4,7 @@ import { z } from 'zod/v4';
 import { textResult } from './gateway.js';
 import { guideContent, connectorVersion, skillVersion } from './guide-content.js';
 
-const topics = ['overview', 'workflows', 'reports', 'analytics', 'super-ai', 'image-studio', 'tool-map'] as const;
+const topics = ['overview', 'workflows', 'reports', 'analytics', 'super-ai', 'image-studio', 'tool-map', 'brand-guide'] as const;
 export const serverInstructions = 'Before SocialSuite work, call socialsuite_whoami to check identity and capabilities, then socialsuite_get_workflow_guide for the requested topic. Guides and tool schemas come from this server release. Discover model IDs with socialsuite_get_agent_catalog. Never assume authorization to spend credits, publish, or delete. Remote uploads accept file contents; local file paths are not accessible to the remote server.';
 
 export async function getGuide(topic: typeof topics[number]) {

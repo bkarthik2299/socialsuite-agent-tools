@@ -72,28 +72,7 @@ The tool charges AI image credits through the app's normal image-generation flow
 
 ## Brand Guides
 
-If the user provides a website and wants brand setup, do not manually insert a partial brand guide and stop. Use `socialsuite_setup_brand_from_website`.
-
-That tool is expected to:
-
-1. Create/find the project.
-2. Create/find the brand guide.
-3. Store the website URL.
-4. Run website research.
-5. Charge brand research credits.
-6. Compile the markdown knowledge base.
-7. Charge knowledge generation credits.
-8. Return the full brand bundle.
-
-Afterward, verify the returned bundle has a guide and a knowledge document. If it does not, call `socialsuite_get_brand_bundle` and report the missing piece.
-
-Use `socialsuite_get_brand_bundle` to inspect:
-
-- brand identity
-- voice/tone
-- visual direction
-- colors/fonts/logos
-- compiled markdown knowledge
+Read [brand-guide.md](brand-guide.md) before brand work. It covers the current four-tab editor, the free structured brief, website review, private document uploads/AI reads, selective version-checked edits, field history and explicit knowledge compilation. Existing guide IDs/project links and saved knowledge must be preserved.
 
 ## AI Campaign Missions
 
@@ -153,9 +132,9 @@ Use the returned `noteUrl` to open the note or share it with someone who already
 
 When changing only the title or project, send only those fields in `updates`. An MCP edit with `updates.content` replaces the whole BlockNote document and can reset the collaboration history. Read the current note before an intentional replacement. Use the browser editor for live co-editing. Treat collaboration state and revision fields as internal app metadata.
 
-The app displays the note creator beside the save status; preserve `created_by` and do not infer authorship from the last editor. Personal pins affect only the signed-in user's ordering, not shared note content. Pin/unpin is currently an app action; `list_notes` returns update-time order without personal pin state.
+The app displays the note creator beside the save status; preserve `created_by` and do not infer authorship from the last editor. Personal pins affect only the signed-in user's ordering, not shared note content. With capability `note-pins`, use `socialsuite_list_note_pins` (follow nextOffset) and `socialsuite_set_note_pinned` for the key owner only. `list_notes` still returns update-time order; combine the pin IDs in the client. A write key is required for pin changes; workspace viewers may change their own pins without editing shared notes.
 
-The browser editor supports image paste and uploads of nonempty PNG, JPEG, GIF, WebP and AVIF files up to 10 MB. Stored `note-image:` references resolve to temporary signed URLs for authorized viewers. Preserve those references when retaining image blocks; do not replace them with expiring URLs or invent storage paths. Notes image upload has no dedicated MCP route. Studio/task upload tools do not create Notes image references. Use the note's private app link for image insertion and live co-editing. Hyperlinks are styled distinctly in the editor; keep link targets when editing rich text.
+The browser editor supports image paste and uploads of nonempty PNG, JPEG, GIF, WebP and AVIF files up to 10 MB. Stored `note-image:` references resolve to temporary signed URLs for authorized viewers. Preserve those references when retaining image blocks; do not replace them with expiring URLs or invent storage paths. With capability `note-images`, use `socialsuite_upload_note_image` or prepare a signed upload with `socialsuite_prepare_note_image_upload` and PUT the bytes. These return a stable reference without changing the body. `socialsuite_list_note_images` resolves only images actually present in that scoped note. Add a BlockNote image block only as an intentional content replacement after reading current content; use the browser for live co-editing. Studio/task upload tools do not create Notes references. Hyperlinks are styled distinctly in the editor; keep link targets when editing rich text.
 
 ## Feed Monitor
 
@@ -202,9 +181,13 @@ Use:
 
 Do not change organization roles or settings unless the user explicitly asks and the intended user/email/org is unambiguous.
 
-## App features without Agent API routes
+## Personal inbox and notifications
 
-Personal note pins, the notification inbox, the detailed credit Activity log, and the Password Vault folder view currently use app workflows without dedicated Agent API routes. Do not invent MCP tools or use generic table writes to emulate these private operations. Link the user to the matching app surface. Task edits and comments can trigger notifications through the backend; that does not imply inbox-management support.
+With capability `notifications`, use `socialsuite_list_notifications` (optionally unreadOnly, follow nextOffset) and `socialsuite_mark_notifications_read` with explicit IDs. These access only the key owner's recipient rows within the key workspace. The browser inbox can span workspaces; MCP deliberately stays workspace-scoped. Write-key viewers may mark their own inbox items read. These tools do not send notifications or mark task discussion read; keep using `socialsuite_mark_task_comments_read` for task read markers.
+
+## Browser workflows
+
+Live Notes co-editing/presence, browser exports and clipboards, visual previews, sign-in/password recovery, organization switching and billing remain app/client workflows. The [feature audit](https://github.com/bkarthik2299/socialsuite-agent-tools/blob/main/docs/feature-audit-2026-12-13.md) records the full coverage and remaining boundaries. Do not emulate them through generic writes or change the workspace of an existing key.
 
 ## Password Vault
 
@@ -221,7 +204,7 @@ Vault folders correspond to workspace projects, not the campaign `folders` table
 
 ## AI Agents And Credits
 
-Use `socialsuite_list_ai_credits` to check `creditAccount.credits_remaining`, `monthly_allowance` and `period_started_at`. On renewal-enabled backends, credits renew on the first day of each UTC month. Use the workspace **Activity log** (`/activity`) for daily totals, itemized charges, pending holds and past months. The MCP balance tool does not return the usage ledger. Analytics AI completion receipts and SE Ranking API quota are covered in the [Analytics reference](analytics.md).
+Use `socialsuite_list_ai_credits` to check `creditAccount.credits_remaining`, `monthly_allowance` and `period_started_at`. On renewal-enabled backends, credits renew on the first day of each UTC month. Use the workspace **Activity log** (`/activity`) for daily totals, itemized charges, pending holds and past months. The balance tool does not return the ledger. With capability `credit-activity`, use `socialsuite_get_credit_activity` with `month: "YYYY-MM-01"` and zero-based `page` for the same 25-entry monthly ledger as the app, including actor attribution, daily totals and pending holds. Follow total/page counts. It uses the key workspace and the owner's authenticated membership checks, not an unrestricted service-role ledger read. Analytics AI completion receipts and SE Ranking API quota are covered in the [Analytics reference](analytics.md).
 
 Use `socialsuite_list_ai_agents` before changing AI agents or workflows. Built-in agents cannot be deleted. Use the dedicated AI agent tools to create, edit, delete or reorder custom workspace agents.
 

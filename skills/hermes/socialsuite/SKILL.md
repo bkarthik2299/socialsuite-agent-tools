@@ -2,7 +2,7 @@
 name: socialsuite
 description: Use SocialSuite MCP tools to manage workspace content, brand guides, Super AI chats and drafts, Analytics, connected and manual DIY Reports with branding, Image Studio, tasks, calendar, notes, and client reviews from MCP-compatible agents.
 metadata:
-  version: "1.9.0"
+  version: "2.0.0"
   author: SocialSuite
   hermes:
     tags: [socialsuite, social-media, mcp, campaigns, brand-guides]
@@ -15,7 +15,7 @@ Use this skill whenever the user asks to inspect, create, update, organize, or r
 
 ## Remote and local clients
 
-This skill works with Claude, Codex, Hermes, ChatGPT/OpenAI clients, Perplexity Computer and other compatible MCP clients. Use discovered tool names; client prefixes differ. If `socialsuite_get_workflow_guide` is available, fetch the current overview and the relevant topic before working. Its content is the reference for the connected release; do not use stale copied references in preference to that release. Topic names: `overview`, `workflows`, `reports`, `analytics`, `super-ai`, `image-studio`, `tool-map`. Clients without local skills follow the same sequence from the MCP server instructions and guide tool description.
+This skill works with Claude, Codex, Hermes, ChatGPT/OpenAI clients, Perplexity Computer and other compatible MCP clients. Use discovered tool names; client prefixes differ. If `socialsuite_get_workflow_guide` is available, fetch the current overview and the relevant topic before working. Its content is the reference for the connected release; do not use stale copied references in preference to that release. Topic names: `overview`, `workflows`, `reports`, `analytics`, `super-ai`, `image-studio`, `tool-map`, `brand-guide`. Clients without local skills follow the same sequence from the MCP server instructions and guide tool description.
 
 Remote uploads cannot read a local path. Send `fileName` and `dataBase64` to upload tools, or use the matching prepare-upload tool and PUT bytes directly from the client. Keep local stdio for clients that cannot transfer attachments. Never read server-local files through a remote tool.
 
@@ -42,6 +42,7 @@ Prefer workflow-specific tools over generic row tools:
 - Create/find project: `socialsuite_ensure_project`
 - Create/find folder: `socialsuite_ensure_folder`
 - Create/find campaign: `socialsuite_ensure_campaign`
+- Brand Guide: read [references/brand-guide.md](references/brand-guide.md) for current briefs, safe website review, private documents, selective updates, history, uploads and explicit compilation.
 - Brand website setup: `socialsuite_setup_brand_from_website`
 - Brand bundle verification: `socialsuite_get_brand_bundle`
 - Campaign AI mission: `socialsuite_start_campaign_mission`
@@ -70,7 +71,7 @@ Use generic table tools only when no specific workflow tool exists:
 
 ## Non-Negotiable Workflows
 
-When the user asks to set up a brand guide from a website, use `socialsuite_setup_brand_from_website`. This tool creates/finds the project and brand guide, runs website research, compiles the knowledge base, and returns the brand bundle. After it completes, verify that the returned `knowledgeDocument` exists and is ready or contains markdown.
+When the user asks to set up a brand guide from a website, use `socialsuite_setup_brand_from_website`. On Agent API 0.8.0, this tool researches and compiles a newly created guide, but returns existing matching guides for review without overwriting fields or saved knowledge. Check the Brand Guide reference and required capabilities first. After it completes, verify that the returned `knowledgeDocument` exists and is ready or contains markdown.
 
 For Super AI or the current app AI experience, use the Super AI quote/send workflow. Super AI uses discovered model IDs, `deep: true` for Deep Work, and research providers `tavily` or `sonar` (Perplexity). The following mission settings apply only when the user wants the older campaign mission workflow.
 

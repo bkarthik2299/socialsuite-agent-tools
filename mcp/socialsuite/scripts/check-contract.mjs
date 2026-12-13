@@ -27,6 +27,27 @@ try {
     assert.ok(tools.some(tool => tool.name === `socialsuite_${action}`), `${action}: missing delegated tool`);
   }
   console.log(`Verified ${directActions.length} direct Agent API routes plus Studio and Analytics AI discovery.`);
+  // Keep the free brief byte-for-byte aligned with the app's maintained pure renderer.
+  for (const [appFile, connectorFile] of [['mapping.js','brand-mapping.ts'], ['model.js','brand-brief.ts']]) {
+    const appSource = await readFile(resolve(app, `src/components/brand-guide/${appFile}`), 'utf8');
+    const connectorSource = await readFile(`src/${connectorFile}`, 'utf8');
+    assert.equal(connectorSource.split('\n').slice(2).join('\n').replaceAll('\r\n','\n'), appSource.replaceAll('\r\n','\n'), `${connectorFile}: Brand brief renderer drifted from the app`);
+  }
+  const brandGuide = await readFile('../../skills/hermes/socialsuite/references/brand-guide.md', 'utf8');
+  for (const capability of ['brand-guide-v2','brand-documents','brand-field-history','note-images','note-pins','notifications','credit-activity']) {
+    assert.ok(agentSource.includes(`'${capability}'`), `Missing backend capability ${capability}`);
+  }
+  const writeSource = agentSource.slice(agentSource.indexOf('const writeActions = new Set(['), agentSource.indexOf('const campaignTypes'));
+  const directWrites = new Set([...extensionWriteActions, ...[...writeSource.matchAll(/'([^']+)'/g)].map(match => match[1])]);
+  for (const action of directActions) {
+    const tool = tools.find(tool => tool.name === `socialsuite_${action}`);
+    assert.equal(tool.annotations?.readOnlyHint === true, !directWrites.has(action), `${action}: direct-route permission annotation drift`);
+  }
+  for (const action of ['research_brand_website','compile_brand_knowledge','read_brand_document','prepare_brand_asset_upload','complete_brand_asset_upload','list_brand_documents','delete_brand_document','get_brand_field_history']) {
+    assert.ok(brandGuide.includes(`socialsuite_${action}`), `${action}: missing brand workflow guidance`);
+  }
+  console.log('Brand Guide renderer, current capabilities and all direct-route permission annotations verified.');
+
   const reportsModel = await import(pathToFileURL(resolve(app, 'supabase/functions/_shared/diy-reports.ts')).href);
   const reportsSkill = await readFile('../../skills/hermes/socialsuite/references/reports.md', 'utf8');
   const draft = JSON.parse(reportsSkill.match(/```json\r?\n([\s\S]*?)\r?\n```/)[1]);
