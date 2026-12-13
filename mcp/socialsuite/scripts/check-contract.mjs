@@ -31,6 +31,8 @@ try {
   for (const [appFile, connectorFile] of [['mapping.js','brand-mapping.ts'], ['model.js','brand-brief.ts']]) {
     const appSource = await readFile(resolve(app, `src/components/brand-guide/${appFile}`), 'utf8');
     const connectorSource = await readFile(`src/${connectorFile}`, 'utf8');
+    const backendRenderer = await readFile(resolve(app, 'supabase/functions/_shared/agent_brand_brief.ts'), 'utf8');
+    assert.ok(backendRenderer.replaceAll('\r\n','\n').includes(appSource.replaceAll('\r\n','\n')), `${appFile}: backend structured sync renderer drifted from the app`);
     assert.equal(connectorSource.split('\n').slice(2).join('\n').replaceAll('\r\n','\n'), appSource.replaceAll('\r\n','\n'), `${connectorFile}: Brand brief renderer drifted from the app`);
   }
   const brandGuide = await readFile('../../skills/hermes/socialsuite/references/brand-guide.md', 'utf8');
