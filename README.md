@@ -6,7 +6,7 @@ The maintained MCP connector and portable Social Suite skill for Claude, Codex, 
 
 **Separate public repository:** https://github.com/bkarthik2299/socialsuite-agent-tools
 
-Connector **0.10.1** exposes **155 tools**, with portable skill **1.9.0**. It uses a SocialSuite Agent API key.
+Connector **0.11.0** exposes **173 tools**, with portable skill **2.0.0**. It uses a SocialSuite Agent API key.
 
 ## Connect remotely (recommended for new connections)
 
@@ -93,9 +93,9 @@ Use the capabilities reported by `socialsuite_whoami` to check feature availabil
 | Analytics | Clients, preferences, GA4/GSC/GBP/Google Ads/Meta Ads and eight organic social sources via Windsor, SE Ranking setup and audit drilldowns, SEO API credits, date ranges including All time, and Analytics AI with evidence and a 0.5-credit completion receipt |
 | Image Studio | GPT Image 2 / 2.5 Flare / 2.5 Sunburst model selection, generation, editing, prompt tools, uploads, jobs, collections, favorites and campaign draft placement |
 | DIY Reports | Manual and connected tables, horizontal/vertical layouts, metric discovery, table and KPI formulas, KPI targets, charts, report-only branding, revision-safe saves, copies, and sign-in-free report/image links with update and revoke actions |
-| Workspace | Projects, folders, campaigns, content, calendar events and task deadlines, tasks/stages/comments/references, notes, Feed Monitor, Client Portal reviews |
-| Brand | Website setup, brand guide assets, knowledge markdown, visual analysis and brand-aware image generation |
-| Account/team | Identity/profile, API keys, members/invitations, admin role changes/removal, micro-tool registry and credits |
+| Workspace | Projects, folders, campaigns, content, calendar events and task deadlines, tasks/stages/comments/references, notes/images/personal pins, inbox notifications, Feed Monitor, Client Portal reviews |
+| Brand | Research v2 setup and selective review, version-checked fields/history, public logo/reference uploads, private document upload/read/review/delete, live Markdown brief, explicit knowledge compilation, saved Markdown edits, visual analysis and brand-aware images |
+| Account/team | Identity/profile, API keys, members/invitations, admin role changes/removal, micro-tool registry, credit balance and paginated monthly Activity ledger |
 | Existing AI missions | Start/poll/commit/cancel, run history, custom agents and workflow order; retained for existing mission workflows |
 | Password Vault | Metadata and credential writes; plaintext writes now use the app's authenticated AES-GCM vault format with server-only `VAULT_ENCRYPTION_KEY` |
 
@@ -103,11 +103,13 @@ Read the [skill](skills/hermes/socialsuite/SKILL.md) for feature workflows. Supe
 
 ## Upgrade
 
+Connector 0.11.0 / skill 2.0.0 adds current Brand Guide reviews, private documents, asset uploads, free structured briefs, field history and explicit compilation, plus Notes images/pins, personal notifications and the monthly credit ledger. These require Agent API 0.8.0 and the advertised feature capabilities. New brand setup uses research v2; existing matching guides are returned for review without overwriting saved fields/knowledge. Read the [Brand Guide workflow](skills/hermes/socialsuite/references/brand-guide.md) and [full feature audit](docs/feature-audit-2026-12-13.md) before upgrading a self-hosted backend. The hosted guides add topic `brand-guide` and its matching resource. Reload discovery after deployment.
+
 Remote users keep the same `/mcp` URL. Reviewed tool and skill-reference updates build together and deploy from GitHub to Vercel; fetch `socialsuite_get_workflow_guide` for each new workflow, and reload discovery when tool schemas change. There is no per-release local skill-copy step for remote clients. Infrastructure credentials and user API keys stay unchanged during ordinary releases.
 
 Connector 0.10.1 packages every workflow reference, including `tool-map`, for remote guide retrieval. Skill 1.9.0 clarifies Notes images, personal pins, creator metadata, Vault project assignment and report source failures against app main through PR #180. The 155-tool backend contract is unchanged. Reload discovery to see the added guide topic.
 
-Connector 0.10.0 adds device authorization for cloud/headless clients and a Write default for newly created MCP keys, preserving the existing browser, refresh and revocation flows. The current full workflow skill is 1.9.0. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
+Connector 0.10.0 adds device authorization for cloud/headless clients and a Write default for newly created MCP keys, preserving the existing browser, refresh and revocation flows. The current full workflow skill is 2.0.0. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
 
 ### Earlier feature releases
 
