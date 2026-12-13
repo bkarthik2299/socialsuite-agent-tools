@@ -118,7 +118,7 @@ function registerGatewayTool(
       title,
       description,
       inputSchema,
-      ...(readOnly ? { annotations: { readOnlyHint: true } } : {}),
+      annotations: { readOnlyHint: readOnly },
     },
     handler,
   );
@@ -412,10 +412,26 @@ registerGatewayTool(
 registerGatewayTool(
   'socialsuite_list_tasks',
   'List SocialSuite tasks',
-  'List tasks with stages, comments, read markers, and team members.',
-  { limit: z.number().int().positive().max(250).default(100) },
+  'List tasks including checklists and repeat rules with stages, comments, read markers and members. Follow nextOffset until null to cover large boards.',
+  { limit: z.number().int().positive().max(250).default(100), offset: z.number().int().nonnegative().optional() },
   'list_tasks',
   true,
+);
+
+registerGatewayTool(
+  'socialsuite_bulk_update_tasks',
+  'Update selected SocialSuite tasks',
+  'Apply a stage, due date or assignment to 1–100 exact task IDs in one workspace. Requires task-board-v2. Selection alone is read-only. Moving repeating tasks to done creates successors. Check missingIds.',
+  {
+    taskIds: z.array(z.uuid()).min(1).max(100).refine(ids => new Set(ids).size === ids.length, 'Use distinct IDs'),
+    updates: z.object({
+      status: taskUpdateFields.status,
+      dueDate: taskUpdateFields.dueDate,
+      assigneeId: taskUpdateFields.assigneeId,
+    }).strict().refine(patch => Object.keys(patch).length > 0, 'Provide at least one change'),
+  },
+  'bulk_update_tasks',
+  false,
 );
 
 registerGatewayTool(

@@ -49,7 +49,12 @@ test('MCP protocol: discovery, forwarding, validation, errors and signed local u
     const args = { requestId: uuid, tool: 'generate', settings: { model: 'openai/gpt-image-2.5-flare', prompt: 'A red bicycle', ratio: '3:4', count: 2 } };
     await client.callTool({ name: 'socialsuite_start_studio_job', arguments: args });
     assert.deepEqual(calls.at(-1), { action: 'start_studio_job', input: args });
+    assert.equal(tools.find(t => t.name === 'socialsuite_bulk_update_tasks').annotations.readOnlyHint, false);
     const cases = [
+      ['list_tasks', { limit: 100, offset: 100 }],
+      ['create_task', { title: 'Review', status: 'todo', dueDate: '2027-01-31', repeatRule: 'monthly', checklist: [{text:'Verify',done:false}] }],
+      ['update_task', { taskId: uuid, updates: { checklist: [], repeatRule: null } }],
+      ['bulk_update_tasks', { taskIds: [uuid], updates: { status: 'review', assigneeId: null } }],
       ['update_task', { taskId: uuid, updates: { assigneeId: uuid, projectId: uuid, dueDate: '2026-11-15', status: 'custom-stage' } }],
       ['update_task', { taskId: uuid, assignee_id: null, due_date: '', folder_id: null }],
       ['create_task', { title: 'Assigned card', assigneeId: uuid, campaignId: uuid, dueDate: '2026-11-15', status: 'todo' }],
@@ -81,6 +86,10 @@ test('MCP protocol: discovery, forwarding, validation, errors and signed local u
     }
     const prior = calls.length;
     for (const [action, input] of [
+      ['bulk_update_tasks', {taskIds:[uuid,uuid],updates:{status:'done'}}],
+      ['bulk_update_tasks', {taskIds:[uuid],updates:{title:'overwrite'}}],
+      ['update_task', { taskId: uuid, updates: { checklist: [{text:'Review',done:'yes'}] } }],
+      ['update_task', { taskId: uuid, updates: { repeatRule: 'yearly' } }],
       ['update_task', { taskId: uuid, updates: { assignedTo: uuid } }],
       ['update_task', { taskId: uuid, updates: {} }],
       ['update_task', { taskId: uuid, updates: { dueDate: '2026-02-30' } }],

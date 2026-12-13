@@ -4,7 +4,14 @@ const link = z.string().trim().nullable().optional();
 const date = z.union([z.iso.date(), z.literal(''), z.null()]).optional();
 const assignee = link.describe('Workspace member userId from socialsuite_list_tasks (membership id is also accepted). Null clears the assignment.');
 
+const repeatRule = z.enum(['daily', 'weekly', 'monthly']).nullable().optional()
+  .describe('Requires task-board-v2 and a due date. Completion creates the next occurrence. Null stops repeating.');
+
 export const taskUpdateFields = {
+  checklist: z.array(z.object({ text: z.string().trim().min(1), done: z.boolean() }).strict()).optional()
+    .describe('Replace the whole ordered checklist. Read first and preserve other entries. [] clears it. Requires task-board-v2.'),
+  repeatRule,
+  repeat_rule: repeatRule,
   title: z.string().trim().min(1).optional(),
   description: z.string().nullable().optional(),
   status: z.string().trim().min(1).optional().describe('Stage id from socialsuite_list_tasks, including custom stages.'),

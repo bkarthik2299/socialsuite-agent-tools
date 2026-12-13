@@ -101,6 +101,14 @@ After starting, poll with `socialsuite_wait_for_ai_artifact` unless the user onl
 
 ## Tasks And Calendar
 
+Check `task-board-v2` (Agent API 0.9.0) before using the following features. On older backends report missing capabilities and avoid generic table writes.
+
+- Read all needed pages of `socialsuite_list_tasks` using `offset` from `nextOffset` until null. Match search terms against title, description and checklist text. Use IDs to distinguish duplicate titles. Resolve the current stage list before a move. Never infer completion from column order, a translated label or a checkbox. Card circles select only. Compact mode and collapsed columns are local display settings.
+- For open deadlines compare date-only values in the user's local calendar and exclude `done`. Keep undated work separate. A quick task needs only a title and the intended stage ID. Preserve brief text, URLs, **bold**, _italic_ and bullet lines.
+- For a checklist edit, read the task first. Pass the entire ordered array as `checklist`, for example `[{"text":"Review artwork","done":true},{"text":"Publish","done":false}]`. Preserve untouched rows. Use `[]` only to clear the list. Checking an item never moves the card.
+- To schedule an open task, supply `dueDate` and `repeatRule` (`daily`, `weekly` or `monthly`). To stop, set `repeatRule` to null before or with clearing the date. A transition to stage ID `done` transfers the schedule to a new open task based on the previous due date. The completed history remains, checklist items reset, and comments and attachments stay behind. Verify the successor by listing tasks. Never create a second copy or assume reopening cancels it. If the board has no `done` stage explain that automatic advancement is unavailable.
+- For authorized bulk changes, resolve the intended set before writing. Call `socialsuite_bulk_update_tasks` with 1–100 distinct `taskIds` and `updates` containing only `status`, `dueDate` or `assigneeId`. Never expand a selection to the entire board. Verify returned IDs, values and `missingIds` before reporting completion or retrying. Assignment and date changes can notify members.
+
 Use `socialsuite_create_task` for project, folder, or campaign tasks. Link as many IDs as are known.
 
 Use `socialsuite_list_tasks` before complex task changes so you can see custom stages, assignees, comments, and read markers.
@@ -114,7 +122,7 @@ Use:
 
 For card edits, require backend capability `task-card-updates`. Use `members[].userId` from `socialsuite_list_tasks` as `assigneeId`; the separate `id` identifies the workspace membership. The backend also resolves membership IDs within the active workspace. Do not guess a person's ID or pass their display name. Project, folder and campaign fields also take IDs from workspace/context tools.
 
-Example: `socialsuite_update_task({"taskId":"<task-id>","updates":{"assigneeId":"<member-user-id>","projectId":"<project-id>","dueDate":"2026-11-15"}})`. Editable fields are `title`, `description`, `status` (stage ID, including custom stages), `dueDate`, `projectId`, `folderId`, `campaignId`, `assigneeId`, and `sortOrder`. Snake_case aliases and top-level editable fields are also supported. Omitted fields stay unchanged; `null` or an empty string clears optional fields. Dates must be real `YYYY-MM-DD` calendar dates. Never send empty updates or unknown field names.
+Example: `socialsuite_update_task({"taskId":"<task-id>","updates":{"assigneeId":"<member-user-id>","projectId":"<project-id>","dueDate":"2026-11-15"}})`. Editable fields are `title`, `description`, `status` (stage ID, including custom stages), `dueDate`, `projectId`, `folderId`, `campaignId`, `assigneeId`, `sortOrder`, `checklist` and `repeatRule`. Snake_case aliases and top-level editable fields are also supported. Omitted fields stay unchanged; `null` or an empty string clears optional fields. Dates must be real `YYYY-MM-DD` calendar dates. Never send empty updates or unknown field names.
 
 Selecting a campaign fills its folder and project; selecting a folder fills its project and clears the previous campaign. Selecting only a project clears folder/campaign links. Supply matching parent and child IDs together when retaining a specific hierarchy. Conflicting links are rejected. Read the returned task and verify the requested attributes; do not report success from an HTTP status alone. Deleting tasks and replacing stages use the app's private 30-day recovery behavior.
 
