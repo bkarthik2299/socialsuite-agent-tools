@@ -547,7 +547,7 @@ registerGatewayTool(
 registerGatewayTool(
   'socialsuite_list_vault_credentials',
   'List SocialSuite vault credentials',
-  'List password vault entries. Encrypted passwords are omitted unless explicitly requested.',
+  'List password vault entries with project_id for the app project-folder view. Match IDs from list_projects; there is no project filter or pagination. At most 250 entries are returned. Encrypted passwords are omitted unless explicitly requested.',
   { includeEncryptedPassword: z.boolean().default(false), limit: z.number().int().positive().max(250).default(100) },
   'list_vault_credentials',
   true,
@@ -573,7 +573,7 @@ registerGatewayTool(
 registerGatewayTool(
   'socialsuite_update_vault_credential',
   'Update SocialSuite vault credential',
-  'Update a password vault entry.',
+  'Update a password vault entry. Vault folders are projects: set updates.projectId (or project_id) to a workspace project ID, or null for Unassigned. Omit password fields when only moving the entry. Read projects first; campaign folder IDs are not vault folders.',
   { credentialId: z.string().min(1), updates: jsonObjectSchema },
   'update_vault_credential',
 );

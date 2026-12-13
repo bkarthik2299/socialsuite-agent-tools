@@ -6,7 +6,7 @@ The maintained MCP connector and portable Social Suite skill for Claude, Codex, 
 
 **Separate public repository:** https://github.com/bkarthik2299/socialsuite-agent-tools
 
-Connector **0.10.0** exposes **155 tools**, with portable skill **1.8.1**. It uses a SocialSuite Agent API key.
+Connector **0.10.1** exposes **155 tools**, with portable skill **1.9.0**. It uses a SocialSuite Agent API key.
 
 ## Connect remotely (recommended for new connections)
 
@@ -105,7 +105,9 @@ Read the [skill](skills/hermes/socialsuite/SKILL.md) for feature workflows. Supe
 
 Remote users keep the same `/mcp` URL. Reviewed tool and skill-reference updates build together and deploy from GitHub to Vercel; fetch `socialsuite_get_workflow_guide` for each new workflow, and reload discovery when tool schemas change. There is no per-release local skill-copy step for remote clients. Infrastructure credentials and user API keys stay unchanged during ordinary releases.
 
-Connector 0.10.0 adds device authorization for cloud/headless clients and a Write default for newly created MCP keys, preserving the existing browser, refresh and revocation flows. The current full workflow skill is 1.8.1. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
+Connector 0.10.1 packages every workflow reference, including `tool-map`, for remote guide retrieval. Skill 1.9.0 clarifies Notes images, personal pins, creator metadata, Vault project assignment and report source failures against app main through PR #180. The 155-tool backend contract is unchanged. Reload discovery to see the added guide topic.
+
+Connector 0.10.0 adds device authorization for cloud/headless clients and a Write default for newly created MCP keys, preserving the existing browser, refresh and revocation flows. The current full workflow skill is 1.9.0. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
 
 ### Earlier feature releases
 
