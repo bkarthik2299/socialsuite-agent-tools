@@ -55,7 +55,7 @@
 
 ## Current brand and personal workflows
 
-Read [brand-guide.md](brand-guide.md) for the Brand Guide v2 tools, private documents, free live brief and explicit compilation. Use `socialsuite_list_note_pins` / `socialsuite_set_note_pinned`, `socialsuite_prepare_note_image_upload` / `socialsuite_upload_note_image` / `socialsuite_list_note_images`, `socialsuite_list_notifications` / `socialsuite_mark_notifications_read`, and `socialsuite_get_credit_activity` for the corresponding current app features. Check capabilities first. Pins, recipient inbox rows, private files and credit ledgers are intentionally not exposed as generic tables.
+Read [brand-guide.md](brand-guide.md) for the Brand Guide v2 tools, private documents, free live brief and explicit compilation. Use `socialsuite_list_note_pins` / `socialsuite_set_note_pinned`, `socialsuite_prepare_note_image_upload` / `socialsuite_upload_note_image` / `socialsuite_list_note_images`, `socialsuite_list_notifications` / `socialsuite_mark_notifications_read`, and `socialsuite_get_credit_activity` for the corresponding current app features. Check capabilities first. Use `socialsuite_get_notification_settings` and `socialsuite_set_notification_preference` for the connected person's workspace choices. Use `socialsuite_request_review_email` only for an authorized teammate and feed. See [notification workflows](workflows.md#personal-inbox-and-notifications). Pins, notification settings, recipient inbox rows, private files and credit ledgers are intentionally not exposed as generic tables.
 
 ## Generic Tools
 
