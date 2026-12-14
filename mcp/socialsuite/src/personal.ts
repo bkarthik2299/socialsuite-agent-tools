@@ -12,6 +12,16 @@ export function registerPersonal(server: McpServer) {
     }, async input => textResult(await callAgentApi(action, input)));
   tool('list_note_pins', 'Read the key owner’s personal pinned note IDs in the key workspace. Follow nextOffset. Does not change shared notes or imply update-time note ordering.', paging, true);
   tool('set_note_pinned', 'Pin/unpin an accessible note for the key owner only. Requires a write key; viewers may change their own pins without editing shared content.', { noteId: id, pinned: z.boolean() });
+  tool('get_notification_settings', 'Read the key owner’s saved channel and activity preferences in this workspace. The channels row overrides individual selections while muted. Null in_app means email only. Delivery availability is separate.', {}, true);
+  tool('set_notification_preference', 'Change one explicitly requested preference for the key owner in this workspace. Read settings first. Use channels to pause or restore a channel while retaining individual choices. Only task and member events support in_app. Requires a write key. Security and invitation mail cannot be muted.', {
+    kind: z.enum(['channels', 'task_assigned', 'task_mention', 'task_reply', 'task_comment', 'task_due_changed', 'task_due_tomorrow', 'task_overdue', 'member_joined', 'member_role_changed', 'approval_requested', 'approved', 'changes_requested', 'report_ready', 'reconnect', 'low_credits', 'weekly']),
+    channel: z.enum(['in_app','email']), enabled: z.boolean(),
+  });
+  tool('request_review_email', 'Request an email about pending posts from an eligible teammate in this workspace. Only after the user authorizes the exact feed and reviewer. Requires editor or admin and a write key. One request per reviewer and feed per UTC day. A queued result does not prove delivery.', {
+    feedId: id.describe('Feed id from list_client_portal'),
+    reviewerId: id.describe('Teammate userId from list_team, not membership id'),
+    confirm: z.literal(true).describe('True only with explicit authorization to email this reviewer about this feed'),
+  });
   tool('list_notifications', 'Read the key owner’s inbox in the key workspace. The browser may show other workspaces too; this key cannot. Follow nextOffset. Task-comment read markers are separate.', { ...paging, unreadOnly: z.boolean().optional() }, true);
   tool('mark_notifications_read', 'Mark selected inbox items read for the key owner and key workspace only. Requires a write key; viewers may mark their own notifications. Returns actual markedIds. Does not mark task comments read.', { ids: z.array(id).min(1).max(100) });
   tool('get_credit_activity', 'Read monthly AI credit usage, pending holds, daily totals and itemized receipts with actor attribution through the same membership-checked Activity log RPC as the app. Read-only; month is the first UTC day (YYYY-MM-01), page is zero-based with 25 entries. These are SocialSuite credits, separate from provider SEO quota.', { month: z.iso.date().refine(value => value.endsWith('-01'), 'Use YYYY-MM-01'), page: z.number().int().min(0).max(10000).optional() }, true);

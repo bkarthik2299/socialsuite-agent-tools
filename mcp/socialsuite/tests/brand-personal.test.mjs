@@ -31,12 +31,16 @@ test('Brand Guide and personal workflows validate spending, preserve private fil
       ...process.env, SOCIALSUITE_API_KEY: 'ss_write_brand_fixture', SOCIALSUITE_AGENT_API_URL: `http://127.0.0.1:${http.address().port}`,
     } }));
     const { tools } = await client.listTools();
-    for (const name of ['get_brand_brief', 'list_brand_documents', 'get_brand_field_history', 'list_note_pins', 'list_notifications', 'get_credit_activity', 'list_note_images']) {
+    for (const name of ['get_brand_brief', 'list_brand_documents', 'get_brand_field_history', 'list_note_pins', 'list_notifications', 'get_notification_settings', 'get_credit_activity', 'list_note_images']) {
       assert.equal(tools.find(t => t.name === `socialsuite_${name}`).annotations.readOnlyHint, true);
     }
     for (const [name, args] of [
       ['research_brand_website', { guideId }], ['compile_brand_knowledge', { guideId, authorizeCredits: true }],
       ['read_brand_document', { guideId, documentId, authorizeCredits: true, text: 'Facts', images: ['https://untrusted.example/image.jpg'] }],
+      ['set_notification_preference', {kind:'security',channel:'email',enabled:false}],
+      ['set_notification_preference', {kind:'channels',channel:'in_app',enabled:'false'}],
+      ['request_review_email', {feedId:guideId,reviewerId:documentId}],
+      ['request_review_email', {feedId:guideId,reviewerId:documentId,confirm:false}],
       ['get_credit_activity', { month: '2026-12-13' }],
     ]) assert.equal((await client.callTool({ name: `socialsuite_${name}`, arguments: args })).isError, true);
     assert.equal(calls.length, 0, 'Invalid/unauthorized requests must not reach the backend');
@@ -59,5 +63,16 @@ test('Brand Guide and personal workflows validate spending, preserve private fil
     assert.equal(uploads[1].type, 'image/gif');
     assert.deepEqual(JSON.parse(image.content[0].text), { reference: 'note-image:note/file.gif' });
     assert.ok(!calls.some(c => c.action === 'update_note'), 'Uploading an image must not replace a collaborative note');
+    for (const [action,input] of [
+      ['get_notification_settings', {}],
+      ['set_notification_preference', {kind:'channels',channel:'in_app',enabled:false}],
+      ['request_review_email', {feedId:guideId,reviewerId:documentId,confirm:true}],
+    ]) {
+      const name = 'socialsuite_' + action;
+      assert.equal(tools.find(t => t.name === name).annotations.readOnlyHint, action==='get_notification_settings');
+      const result = await client.callTool({name,arguments:input});
+      assert.ok(!result.isError,result.content[0].text);
+      assert.deepEqual(calls.at(-1),{action,input});
+    }
   } finally { await client.close(); await new Promise(resolve => http.close(resolve)); }
 });

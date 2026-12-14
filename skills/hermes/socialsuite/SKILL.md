@@ -1,8 +1,8 @@
 ---
 name: socialsuite
-description: Use SocialSuite MCP tools to manage workspace content, brand guides, Super AI chats and drafts, Analytics, connected and manual DIY Reports with branding, Image Studio, tasks, calendar, notes, and client reviews from MCP-compatible agents.
+description: Use SocialSuite MCP tools to manage workspace content, brand guides, Super AI chats and drafts, Analytics, connected and manual DIY Reports with branding, Image Studio, tasks, calendar, notes, personal notification settings, and client reviews from MCP-compatible agents.
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
   author: SocialSuite
   hermes:
     tags: [socialsuite, social-media, mcp, campaigns, brand-guides]
@@ -12,6 +12,8 @@ metadata:
 # SocialSuite
 
 Use this skill whenever the user asks to inspect, create, update, organize, or run AI workflows inside SocialSuite.
+
+For [personal notification settings and teammate review emails](references/workflows.md#personal-inbox-and-notifications), check the key workspace and capabilities. Only send a review request after explicit authorization for the selected feed and teammate.
 
 ## Remote and local clients
 

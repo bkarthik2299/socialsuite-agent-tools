@@ -169,6 +169,7 @@ Use dedicated Client Portal tools:
 - `socialsuite_create_portal_feed`
 - `socialsuite_delete_portal_feed`
 - `socialsuite_create_portal_review_post`
+- `socialsuite_request_review_email` for an [authorized teammate review](#request-a-teammate-review)
 - `socialsuite_update_portal_review_status`
 - `socialsuite_add_portal_comment`
 - `socialsuite_delete_portal_review_post`
@@ -192,6 +193,20 @@ Do not change organization roles or settings unless the user explicitly asks and
 ## Personal inbox and notifications
 
 With capability `notifications`, use `socialsuite_list_notifications` (optionally unreadOnly, follow nextOffset) and `socialsuite_mark_notifications_read` with explicit IDs. These access only the key owner's recipient rows within the key workspace. The browser inbox can span workspaces; MCP deliberately stays workspace-scoped. Write-key viewers may mark their own inbox items read. These tools do not send notifications or mark task discussion read; keep using `socialsuite_mark_task_comments_read` for task read markers.
+
+### My Account → Notification Settings
+
+With `notification-settings`, read `socialsuite_get_notification_settings` before making changes. Preferences are personal to the current key owner and workspace. A write key is required even for a viewer changing their own preferences.
+
+- Use `socialsuite_set_notification_preference` with one returned `kind`, `channel` (`email` or `in_app`) and boolean `enabled`. For “pause email notifications”, use `{"kind":"channels","channel":"email","enabled":false}`. For “keep mentions in the app”, use `{"kind":"task_mention","channel":"in_app","enabled":true}`. Never unmute an entire channel implicitly.
+- The channels row overrides individual settings. Restore a channel by enabling it. This preserves saved selections. Null in_app means email only. Task and Team entries support both channels. Member joins and general task comments default to in-app only. Content, reports and Monday summaries are email only. Reconnect and low-credit preferences are admin-only.
+- Read back the change and distinguish saved preferences from delivery. Security and invitation messages remain separate. Existing inbox history is unaffected. Deadline summaries run daily at 09:00 India time and weekly summaries on Monday. Automatic delivery requires the app's email rollout. Do not handle SMTP credentials or change another member's preferences.
+
+The app queues published report notices for the creator and approval or change feedback for the recorded submitter when available. Weekly summaries cover completed tasks updated last week and open work due this week. Low-credit alerts use a 10% threshold. An integration alert requires a reconnect status. Do not assume a failed payment from a credit alert. Existing client share links stay separate from teammate notifications. Auth links, account confirmation and password reset remain browser workflows. Direct support questions to [Help & Support](mailto:karthik@socialsuite.app).
+
+### Request a teammate review
+
+With `review-request-email`, a write key and an admin or editor role, use `socialsuite_list_client_portal` to identify the feed with pending posts and `socialsuite_list_team` to resolve another editor or admin. Only after explicit approval for that recipient and feed, call `socialsuite_request_review_email` with `feedId`, the teammate's `userId` as `reviewerId`, and `confirm: true`. This is separate from approving content or sharing a client link externally. Never pass a membership ID or arbitrary email. A request is limited to one per feed and reviewer per UTC day. Report `queued_or_already_requested` or `unavailable` accurately. Never claim receipt from a queue response or retry via another channel.
 
 ## Browser workflows
 

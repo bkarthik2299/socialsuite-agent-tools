@@ -36,9 +36,12 @@ try {
     assert.equal(connectorSource.split('\n').slice(2).join('\n').replaceAll('\r\n','\n'), appSource.replaceAll('\r\n','\n'), `${connectorFile}: Brand brief renderer drifted from the app`);
   }
   const brandGuide = await readFile('../../skills/hermes/socialsuite/references/brand-guide.md', 'utf8');
-  for (const capability of ['brand-guide-v2','brand-documents','brand-field-history','note-images','note-pins','notifications','credit-activity']) {
+  for (const capability of ['brand-guide-v2','brand-documents','brand-field-history','note-images','note-pins','notifications','notification-settings','review-request-email','credit-activity']) {
     assert.ok(agentSource.includes(`'${capability}'`), `Missing backend capability ${capability}`);
   }
+  const preferences = tools.find(t => t.name === 'socialsuite_set_notification_preference');
+  const kinds = [...agentSource.match(/const notificationKinds = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  assert.deepEqual(preferences.inputSchema.properties.kind.enum,kinds,'Notification activities differ from the Agent API');
   const writeSource = agentSource.slice(agentSource.indexOf('const writeActions = new Set(['), agentSource.indexOf('const campaignTypes'));
   const directWrites = new Set([...extensionWriteActions, ...[...writeSource.matchAll(/'([^']+)'/g)].map(match => match[1])]);
   for (const action of directActions) {
