@@ -6,7 +6,7 @@ The maintained MCP connector and portable Social Suite skill for Claude, Codex, 
 
 **Separate public repository:** https://github.com/bkarthik2299/socialsuite-agent-tools
 
-Connector **0.13.0** exposes **177 tools**, with portable skill **2.2.0**. It uses a SocialSuite Agent API key.
+Connector **0.14.0** exposes **177 tools**, with portable skill **2.3.0**. It uses a SocialSuite Agent API key.
 
 ## Connect remotely (recommended for new connections)
 
@@ -103,6 +103,8 @@ Read the [skill](skills/hermes/socialsuite/SKILL.md) for feature workflows. Supe
 
 ## Upgrade
 
+Connector 0.14.0 and skill 2.3.0 add optional dashboard source selection and `ga4_key_events` detail. See [Analytics](skills/hermes/socialsuite/references/analytics.md#custom-ranges-and-named-ga4-events) and [connected event columns](skills/hermes/socialsuite/references/reports.md#individual-ga4-key-events). The guides cover provisional totals, multi-ratio generation, selected-image edits, carousel ordering and client reviews. Use the Analytics and Reports services from [app PR #209](https://github.com/bkarthik2299/social-suite-app/pull/209). Refresh MCP discovery for the new arguments.
+
 Connector 0.13.0 and skill 2.2.0 add personal notification settings and authorized teammate review requests. Deploy [app PR #187](https://github.com/bkarthik2299/social-suite-app/pull/187) and Agent API 0.10.0 first. Refresh tool discovery and check `notification-settings` and `review-request-email`. Email delivery has its own rollout. See [notification workflows](skills/hermes/socialsuite/references/workflows.md#personal-inbox-and-notifications).
 
 Connector 0.12.0 and skill 2.1.0 add task pagination, checklist editing, repeating tasks and scoped bulk changes. Deploy the app task migration and Agent API 0.9.0 first. Check `task-board-v2` in discovery, refresh the tool list and fetch the [workflows guide](skills/hermes/socialsuite/references/workflows.md#tasks-and-calendar). Roll back the connector first if the backend needs to be reverted.
@@ -113,7 +115,7 @@ Remote users keep the same `/mcp` URL. Reviewed tool and skill-reference updates
 
 Connector 0.10.1 packages every workflow reference, including `tool-map`, for remote guide retrieval. Skill 1.9.0 clarifies Notes images, personal pins, creator metadata, Vault project assignment and report source failures against app main through PR #180. The 155-tool backend contract is unchanged. Reload discovery to see the added guide topic.
 
-Connector 0.10.0 adds device authorization for cloud/headless clients and a Write default for newly created MCP keys, preserving the existing browser, refresh and revocation flows. The current full workflow skill is 2.2.0. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
+Connector 0.10.0 adds device authorization for cloud/headless clients and a Write default for newly created MCP keys, preserving the existing browser, refresh and revocation flows. The current full workflow skill is 2.3.0. See [release, deployment and rollback](docs/remote-migration.md#routine-feature-and-guide-releases) for the two-repository workflow.
 
 ### Earlier feature releases
 

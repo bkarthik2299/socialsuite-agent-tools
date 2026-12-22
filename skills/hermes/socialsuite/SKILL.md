@@ -2,7 +2,7 @@
 name: socialsuite
 description: Use SocialSuite MCP tools to manage workspace content, brand guides, Super AI chats and drafts, Analytics, connected and manual DIY Reports with branding, Image Studio, tasks, calendar, notes, personal notification settings, and client reviews from MCP-compatible agents.
 metadata:
-  version: "2.2.0"
+  version: "2.3.0"
   author: SocialSuite
   hermes:
     tags: [socialsuite, social-media, mcp, campaigns, brand-guides]
@@ -39,8 +39,8 @@ Prefer workflow-specific tools over generic row tools:
 
 - Workspace overview: `socialsuite_workspace_overview`
 - Super AI (the current app chat workflow): read [references/super-ai.md](references/super-ai.md) for chats, credit quotes, generation, research, draft revisions, saving, undo and sharing.
-- Analytics: read [references/analytics.md](references/analytics.md) for dashboards, paid Analytics AI answers and Windsor breakdowns, client/source setup, SEO credits and data interpretation.
-- DIY Reports: read [references/reports.md](references/reports.md) before building, editing or sharing. Complete requested draft reports from one prompt: discover any available catalog metrics, use compatible connected dimensions, save, wait for source jobs and verify the resolved draft. Connected keyword rows require reports-keyword-rows; server verification requires reports-preview. Follow the reference for snapshots and unsupported dimensions. Use `socialsuite_reports_share` for the sign-in-free report preview.
+- Analytics: read [references/analytics.md](references/analytics.md) for source-specific dashboards, GA4 key events, provisional totals, paid Analytics AI answers and Windsor breakdowns, client/source setup, SEO credits and data interpretation.
+- DIY Reports: read [references/reports.md](references/reports.md) before building, editing or sharing. Complete requested draft reports from one prompt: discover catalog metrics including individual GA4 key events, use compatible connected dimensions, save, wait for source jobs and verify the resolved draft. Connected keyword rows require reports-keyword-rows; server verification requires reports-preview. Follow the reference for snapshots and unsupported dimensions. Use `socialsuite_reports_share` for the sign-in-free report preview.
 - Create/find project: `socialsuite_ensure_project`
 - Create/find folder: `socialsuite_ensure_folder`
 - Create/find campaign: `socialsuite_ensure_campaign`

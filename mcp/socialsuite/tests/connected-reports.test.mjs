@@ -46,7 +46,7 @@ test('one-request connected report workflow discovers arbitrary metrics, saves k
     assert.ok((await invoke('get_agent_catalog')).reportFeatures.grains.includes('keyword'));
     assert.equal((await invoke('analytics_bootstrap')).clients[0].id, draft.clientId);
     const discovered = await invoke('reports_catalog', { clientId: draft.clientId });
-    assert.equal(discovered.groups[1].metrics[0].key, 'providerSpecificMetric_2026');
+    assert.ok(discovered.groups[1].metrics.some(m => m.key === 'providerSpecificMetric_2026'));
     await invoke('reports_defaults', { clientId: draft.clientId });
     await invoke('reports_save', draft);
     const loaded = await invoke('reports_get', { reportId: draft.reportId });
@@ -58,6 +58,10 @@ test('one-request connected report workflow discovers arbitrary metrics, saves k
     assert.equal(ready.jobs.length, 0);
     assert.equal(ready.reportRevision, loaded.report.revision);
     assert.equal(ready.presentation.blocks[0].value, 42);
+    const event = loaded.datasets[0].columns.find(c => c.metric === 'ga4KeyEvent:OBS Webplugin Booking Complete');
+    assert.equal(event.mappingId, groups[1].mappingId);
+    assert.equal(event.aggregation, 'sum');
+    assert.equal(ready.cache[1].totals[event.metric], 3);
     assert.equal(ready.cache[1].totals.missingProviderMetric, null);
     assert.equal(ready.cache[0].keywords[1].metrics.previousPosition, 'No earlier check');
     assert.ok(!calls.some(c => ['reports_publish', 'reports_share'].includes(c.action)), 'draft verification must not publish');

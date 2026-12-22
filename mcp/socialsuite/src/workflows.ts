@@ -24,6 +24,8 @@ type DashboardDetail = {
       timezone: string;
       dataThrough: string | null;
       warnings: string[];
+      totals?: { keyEvents?: number | null };
+      ga4KeyEvents?: { counts: Record<string, number>; complete: boolean } | null;
       breakdowns: Record<string, { label: string }[]>;
     };
   }[];
@@ -77,20 +79,37 @@ export function registerWorkflows(server: McpServer) {
 
   tool('analytics_bootstrap', 'List workspace analytics clients, connections, active mappings, projects and portal clients.', {}, true);
   server.registerTool('socialsuite_analytics_dashboard', {
-    description: 'Read client reports for inclusive YYYY-MM-DD dates, optionally with the previous period. For SEO reporting, use detail: ga4_organic_search for the GA4 Organic Search channel row or seo_keyword_rankings for SE Ranking tracked keyword rows. These are dashboard reads and can supply dated report snapshots. Use reports_catalog to discover live Reports bindings. Inspect jobs, source warnings and data-through dates before using rows. An empty result is unavailable.',
-    inputSchema: { ...period, detail: z.enum(['ga4_organic_search', 'seo_keyword_rankings']).optional() },
+    description: 'Read client reports for inclusive YYYY-MM-DD dates, optionally with the previous period. Set source to prioritize and return one source, or overview for all sources. A preview is provisional. Poll for full detail. Use detail: ga4_key_events for named GA4 counts, coverage and the aggregate. For SEO reporting, use detail: ga4_organic_search for the GA4 Organic Search channel row or seo_keyword_rankings for SE Ranking tracked keyword rows. These are dashboard reads and can supply dated report snapshots. Use reports_catalog to discover live Reports bindings. Inspect jobs, source warnings and data-through dates before using rows. An empty result is unavailable.',
+    inputSchema: {
+      ...period,
+      source: z.union([source, z.literal('overview')]).optional().describe('Prioritize this source for headline totals. Omit for the original full dashboard.'),
+      detail: z.enum(['ga4_key_events', 'ga4_organic_search', 'seo_keyword_rankings']).optional(),
+    },
     annotations: { readOnlyHint: true },
   }, async ({ detail, ...input }) => {
-    if (!detail) return textResult(await callAgentApi('analytics_dashboard', input));
+    const selected = detail ? (detail === 'seo_keyword_rankings' ? 'seo' : 'ga4') : input.source;
+    if (detail && input.source && input.source !== 'overview' && input.source !== selected)
+      throw new Error('Dashboard source does not match the requested detail.');
+    if (!selected || selected === 'overview') return textResult(await callAgentApi('analytics_dashboard', input));
 
     const dashboard = await callAgentApi<DashboardDetail>('analytics_dashboard', input);
     const organic = detail === 'ga4_organic_search';
-    const mappings = dashboard.mappings.filter(mapping => mapping.source === (organic ? 'ga4' : 'seo'));
+    const mappings = dashboard.mappings.filter(mapping => mapping.source === selected);
     const mappingIds = new Set(mappings.map(mapping => mapping.id));
     const breakdown = organic ? 'sessionDefaultChannelGroup' : 'keywords';
     const reports = dashboard.reports.filter(report => mappingIds.has(report.mapping_id) &&
-      (organic || report.data.provider === 'seranking')).map(report => {
+      report.data.source === selected && (detail !== 'seo_keyword_rankings' || report.data.provider === 'seranking')).map(report => {
+      if (!detail) return report;
       const { provider, source, resourceId, period, timezone, dataThrough, warnings, breakdowns } = report.data;
+      if (detail === 'ga4_key_events') {
+        // Preserve exact property-specific names and distinguish unavailable
+        // breakdowns from a complete period with no conversions.
+        return { ...report, data: {
+          provider, source, resourceId, period, timezone, dataThrough, warnings,
+          totals: { keyEvents: report.data.totals?.keyEvents ?? null },
+          ga4KeyEvents: report.data.ga4KeyEvents ?? null,
+        } };
+      }
       const rows = breakdowns?.[breakdown] ?? [];
       return {
         ...report,

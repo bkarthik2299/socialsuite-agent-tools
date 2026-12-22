@@ -10,6 +10,7 @@ export function connectedReportFixture() {
       ...['currentPosition', 'previousPosition', 'rankingCheckDate'].map(key => metric(key, key.endsWith('Date') ? 'date' : 'text', ['keyword'])),
     ] },
     { mappingId: analytics, source: 'ga4', sourceLabel: 'Analytics', account: 'Example property', status: 'connected', metrics: [
+      { ...metric('ga4KeyEvent:OBS Webplugin Booking Complete', 'number', ['total', 'month']), aggregation: 'sum' },
       metric('providerSpecificMetric_2026'), metric('missingProviderMetric', 'number', ['total'], false),
     ] },
   ];
@@ -39,7 +40,7 @@ export function connectedReportFixture() {
         { id: 'stable-keyword-2', label: 'dentist', metrics: { currentPosition: 'Unranked', previousPosition: 'No earlier check', rankingCheckDate: '2026-11-25' } },
       ],
     },
-    { mappingId: analytics, period, totals: { providerSpecificMetric_2026: 42, missingProviderMetric: null }, campaigns: [], refreshedAt: '2026-11-26T02:00:00Z' },
+    { mappingId: analytics, period, totals: { 'ga4KeyEvent:OBS Webplugin Booking Complete': 3, providerSpecificMetric_2026: 42, missingProviderMetric: null }, campaigns: [], refreshedAt: '2026-11-26T02:00:00Z' },
   ];
   return { groups, draft: { reportId: randomUUID(), clientId: randomUUID(), revision: -1, document, datasets: [scores, keywords] }, cache };
 }

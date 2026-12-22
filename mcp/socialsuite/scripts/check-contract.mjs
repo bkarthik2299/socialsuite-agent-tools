@@ -65,6 +65,20 @@ try {
   const connectedDatasets = connected.draft.datasets.map(d => reportDatasetSchema.parse(d));
   const connectedView = reportsModel.present(connectedDocument, connectedDatasets, connected.cache);
   const valueFor = metric => connectedView.blocks.find(b => b.title === metric).value;
+  const { buildReportCatalog, ga4EventValues } = await import(pathToFileURL(resolve(app, 'supabase/functions/_shared/diy-report-catalog.ts')).href);
+  const property = connected.groups.find(g => g.source === 'ga4');
+  const name = 'OBS Webplugin Booking Complete';
+  const events = { counts: { [name]: 3 }, complete: true };
+  const [catalog] = buildReportCatalog(
+    [{ id: property.mappingId, source: 'ga4', resource_label: property.account, analytics_connections: { status: 'connected' } }],
+    [], [{ mapping_id: property.mappingId, events }],
+  );
+  const column = connectedDatasets[0].columns.find(c => c.metric === `ga4KeyEvent:${name}`);
+  const event = catalog.metrics.find(m => m.key === column.metric);
+  assert.equal(event.aggregation, column.aggregation);
+  assert.deepEqual(event.grains, ['total', 'month']);
+  assert.equal(valueFor(event.key), ga4EventValues(events, [event.key])[event.key]);
+  assert.equal(ga4EventValues(null, [event.key])[event.key], null);
   assert.equal(valueFor('averageRank'), 9.5);
   assert.equal(valueFor('top10Share'), 0.55, 'Percentages must retain provider fractions');
   assert.equal(valueFor('providerSpecificMetric_2026'), 42, 'Provider-specific keys must not require a connector allowlist');
@@ -80,7 +94,7 @@ try {
   assert.equal(keywordTable.rows[1].cells[currentColumn], 'Unranked');
   assert.equal(keywordTable.rows[1].cells[previousColumn], 'No earlier check');
   assert.equal(tools.find(t => t.name === 'socialsuite_reports_save').annotations.destructiveHint, false);
-  console.log('Connected Reports contract verified: keyword rows, snapshots, arbitrary catalog metrics, missing data and no implicit publication.');
+  console.log('Connected Reports contract verified: named GA4 events, keyword rows, snapshots, arbitrary catalog metrics, missing data and no implicit publication.');
   const directKpi = structuredClone(draft.document);
   const kpi = directKpi.blocks.find(b => b.type === 'kpi');
   kpi.calculation = { expression: `[${kpi.columnId}] / 3`, format: 'number' };

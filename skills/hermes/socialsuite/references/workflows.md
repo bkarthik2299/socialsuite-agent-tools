@@ -45,6 +45,8 @@ Keep payloads type-specific:
 - Social ads: `platform`, `primaryText`, `headline`, `description`, `cta`, `destinationUrl`, `visualGuide`, `scheduledDate`
 - Blogs: `title`, `slug`, `excerpt`, `metaTitle`, `metaDescription`, `keywords`, `outline`, `publishDate`
 
+For a rename, pass only `updates.name` to `socialsuite_update_content_item`. A payload update replaces the entire stored payload. For a carousel reorder, read the full existing item first and preserve every media reference and slide-specific field. Reorder existing slides without re-uploading images. Use the editor if the complete payload is unavailable. Verify the saved order and name.
+
 ## Post And Ad Image Generation
 
 Use `socialsuite_generate_content_image` when the user asks to generate images, visuals, creatives, media, carousel slides, or ad/post artwork for a social post or social ad.
@@ -128,6 +130,8 @@ Selecting a campaign fills its folder and project; selecting a folder fills its 
 
 Use `socialsuite_create_calendar_event` only when a campaign ID is known. Calendar event `type` should match the campaign type. Use `socialsuite_list_calendar_events` for date range views, and update/delete tools for changes.
 
+For a complete calendar agenda, check scheduled content and task deadlines alongside campaign events. Use the content payload's `scheduledDate` for social posts and Meta ads, `startDate` for Google ads and `publishDate` for blogs. Respect the requested month and local dates. A date change belongs on the original item. Avoid duplicate calendar events for content that already appears automatically.
+
 For task deadlines in Calendar, check `calendar-task-deadlines` and call `socialsuite_list_task_deadlines` with inclusive `from` and `to` dates. Use `nextOffset` to continue. Change a deadline by updating its original task's `dueDate`. For older compatible backends, read active tasks and filter by `due_date`. Deleted-task and stage recovery is an operator workflow in the app backend.
 
 On notification-enabled backends, assigning a task to another member or changing their due date can notify the assignee. Posting a comment or reply can notify the assignee or parent comment author. Use the browser's task editor to select a member for an explicit `@` mention. Typed `@name` in an MCP comment is plain text. Recipients open or mark notifications read from the app's header inbox. `socialsuite_mark_task_comments_read` updates task discussion read markers only.
@@ -159,6 +163,8 @@ Use dedicated Feed Monitor tools:
 Use these for saved inspiration and monitored posts. Store source URLs and Open Graph metadata when available.
 
 ## Client Portal
+
+Review cards can show platform-specific previews and ordered slides. Check the expanded preview for the full image. The client portal hides Pending Review badges. Use the recorded status and comment author for review history. Never infer approval from a missing badge or a collapsed card.
 
 Use dedicated Client Portal tools:
 

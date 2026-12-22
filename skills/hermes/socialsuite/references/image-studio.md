@@ -25,6 +25,14 @@ Generation ratios: `1:1`, `16:9`, `9:16`, `4:3`, `3:4`. Generation rejects `4:5`
 
 Brand guidance is opt-in through `settings.guideId`. Choose the user's named guide or the guide for the intended project. Do not use another project's guide accidentally. This differs from `generate_content_image` and its `useBrandGuide` default.
 
+## Multiple ratios and edits
+
+Confirm the authorized image quantity before spending credits. For multiple aspect ratios use one `generate` job per distinct ratio in the requested order. The total image count is the count per job multiplied by the number of ratios. Keep the requested guide, model, reference order and output settings consistent. Assign each ratio a separate request ID and wait for settlement before starting the next. If interrupted, check the pending job and resume only unfinished ratios. Report partial results per ratio.
+
+For a follow-up edit, identify the selected output in the library or job. Use its stored output path as the only entry in `settings.referencePaths`, set `count` to 1, and send the edit instructions as the new prompt. Preserve the original model, ratio and format when available and supported. This creates a new asset. Keep the original. A signed preview URL cannot replace the storage path. If the target is ambiguous, resolve it before generating.
+
+For multiple selected assets, preserve the user's selection order. Organizing assets into a campaign can create separate drafts. To assemble one carousel, use the campaign editor if the available tool cannot preserve the requested layout.
+
 ## Organize and save
 
 - `socialsuite_favorite_studio_asset`: set `favorite` explicitly for the current user.
