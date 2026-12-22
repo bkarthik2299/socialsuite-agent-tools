@@ -49,6 +49,9 @@ test('SEO dashboard details return scoped provider rows with dates, warnings and
       assert.ok(!result.isError, result.content[0].text);
       return JSON.parse(result.content[0].text);
     };
+    const events = { counts: { form_submit: 30, 'OBS Webplugin Booking Complete': 3 }, complete: true };
+    Object.assign(fixture.reports[0].data, { ga4KeyEvents: events, totals: { sessions: 99, keyEvents: 33 } });
+    fixture.reports[1].preview = 'windsor';
     assert.deepEqual(await call(input), fixture);
     const traffic = await call({ ...input, detail: 'ga4_organic_search' });
     assert.deepEqual(traffic.mappings, [fixture.mappings[0]]);
@@ -62,7 +65,20 @@ test('SEO dashboard details return scoped provider rows with dates, warnings and
     assert.deepEqual(rankings.mappings, [fixture.mappings[1]]);
     assert.deepEqual(rankings.reports.map(row => row.id), ['rankings']);
     assert.deepEqual(rankings.reports[0].data.breakdowns.keywords, [keyword]);
-    assert.deepEqual(requests, Array.from({ length: 3 }, () => ({ action: 'analytics_dashboard', input })));
+    const named = await call({ ...input, detail: 'ga4_key_events' });
+    assert.deepEqual(named.mappings, [fixture.mappings[0]]);
+    assert.deepEqual(named.jobs, [fixture.jobs[0]]);
+    assert.deepEqual(named.reports[0].data.ga4KeyEvents, events);
+    assert.deepEqual(named.reports[0].data.totals, { keyEvents: 33 });
+    assert.equal(named.reports[0].data.breakdowns, undefined);
+    assert.equal(named.reports[1].preview, 'windsor');
+    assert.equal(named.reports[1].data.ga4KeyEvents, null);
+    const focused = await call({ ...input, source: 'ga4' });
+    assert.deepEqual(focused.reports, fixture.reports.slice(0, 2));
+    assert.deepEqual(requests.slice(0, 4), Array.from({ length: 4 }, () => ({ action: 'analytics_dashboard', input })));
+    assert.deepEqual(requests[4], { action: 'analytics_dashboard', input: { ...input, source: 'ga4' } });
+    await assert.rejects(call({ ...input, source: 'seo', detail: 'ga4_key_events' }), /does not match/);
+    assert.equal(requests.length, 5);
   } finally {
     await client.close();
     await new Promise(resolve => http.close(resolve));

@@ -378,7 +378,7 @@ registerGatewayTool(
 registerGatewayTool(
   'socialsuite_update_content_item',
   'Update SocialSuite content item',
-  'Update a campaign content draft payload, name, type, or status.',
+  'Update a campaign content draft payload, name, type, or status. Rename with updates.name alone. A supplied payload replaces the full payload. Preserve slide order and existing media references.',
   { contentItemId: z.string().min(1), updates: jsonObjectSchema },
   'update_content_item',
 );

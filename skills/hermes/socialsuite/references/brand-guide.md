@@ -2,6 +2,8 @@
 
 Check `brand-guide-v2`, `brand-documents` and `brand-field-history` in `socialsuite_whoami` before the workflows below. They require Agent API 0.8.0 and the Brand Guide release from app PR #181, including its private document migration and JWT-protected `brand-research-website-v2` and `brand-read-document` functions. Older backends support the original brand tools only. Never guess support from the frontend version.
 
+Use the current Brand Guide editor for visual checks. The app removed the Advanced settings and legacy editor links. Preserve existing custom fields even when the editor does not display them.
+
 ## Read the current guide and AI brief
 
 Use `socialsuite_workspace_overview` or `socialsuite_get_project_context` to find existing guides, then `socialsuite_get_brand_bundle` for the guide, colors, fonts, logos, logo usage rules, visual references and saved knowledge. Match project IDs; unassigned guides are workspace brands. Do not copy an existing guide to adopt the redesigned editor.

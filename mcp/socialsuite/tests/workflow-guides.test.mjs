@@ -5,6 +5,11 @@ import { getGuide } from '../dist/guides.js';
 
 test('every offline workflow reference is available in the matching remote release', async () => {
   const overview = await getGuide('overview');
+  const dashboard = await getGuide('analytics');
+  const reports = await getGuide('reports');
+  assert.match(dashboard.markdown, /ga4_key_events/);
+  assert.match(reports.markdown, /ga4KeyEvent:/);
+  assert.match((await getGuide('image-studio')).markdown, /one `generate` job per distinct ratio/);
   const references = [...overview.markdown.matchAll(/\]\(references\/([\w-]+)\.md(?:#[^)]*)?\)/g)];
   const topics = new Set(references.map(match => match[1]));
   assert.ok(topics.has('tool-map'), 'Generic table guidance must be retrievable remotely');

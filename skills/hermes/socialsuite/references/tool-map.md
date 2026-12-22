@@ -8,6 +8,7 @@
 | Discover current models/actions | `socialsuite_get_agent_catalog` |
 | Super AI chats, research, drafts and saving | `socialsuite_super_ai_*`; see [super-ai.md](super-ai.md) |
 | Super AI image/document context | Prepared `attachments` on `socialsuite_super_ai_quote`; see [super-ai.md](super-ai.md) |
+| GA4 event counts and connected columns | `socialsuite_analytics_dashboard` with `ga4_key_events`, then `socialsuite_reports_catalog` and `socialsuite_reports_data` |
 | Analytics clients, sources and reports | `socialsuite_analytics_*`; see [analytics.md](analytics.md) |
 | Construct and edit DIY Reports | `socialsuite_reports_list`, `socialsuite_reports_get`, `socialsuite_reports_save`; see [reports.md](reports.md) |
 | Report table orientation | `socialsuite_reports_save` with dataset `layout` set to `horizontal` or `transposed` (Vertical); image snapshots always stay vertical |

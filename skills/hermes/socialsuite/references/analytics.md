@@ -6,6 +6,14 @@ Read reports with `socialsuite_analytics_dashboard`, client ID, inclusive `start
 
 Connector 0.7.9 adds the optional dashboard `detail` argument. Use `ga4_organic_search` for `reports[].data.breakdowns.sessionDefaultChannelGroup` filtered to `Organic Search`, or `seo_keyword_rankings` for `reports[].data.breakdowns.keywords` from SE Ranking. Match each report's `mapping_id` and dates to the intended property or project/engine and period. Empty rows can indicate pending or unavailable provider data. These views use the existing dashboard action and preserve source warnings and job status. For DIY Reports, discover connected bindings first; connector 0.8.0 supports keyword rows on a compatible backend. Dashboard detail is source inspection, not an instruction to copy values manually. Follow [SEO metrics and tables](reports.md#seo-metrics-and-tables).
 
+## Custom ranges and named GA4 events
+
+With MCP 0.14.0 or later, send one completed date range. Use `source` such as `ga4` or `google_ads` to prioritize that tab and limit the response to its mappings, jobs and reports. Use `overview` for prioritized headlines across sources. Omitting both source and detail keeps the original dashboard behavior. The app may still queue other sources. Each comparison has its own dates and readiness. This month covers the first of the current UTC month through yesterday. On the first day it has no completed dates.
+
+A report marked `preview` has provisional totals. Its daily rows and dimensions can be empty. The web app can also estimate additive metrics from saved daily data. Wait for the full report for verified values, charts and breakdowns. Poll the same request with a delay while jobs are queued or running. Avoid repeated forced refreshes. Report provider delays and terminal errors separately by source.
+
+For named GA4 counts, call `socialsuite_analytics_dashboard` with `detail: "ga4_key_events"` and the client and dates. Inspect each property's `data.ga4KeyEvents.counts` and `data.totals.keyEvents` separately. A missing name means zero only when `complete` is true for that exact period. A missing or null breakdown may be a preview, an older cache entry or a failed import. Use an authorized refresh for older data and poll again. Do not infer which events are configured but have never occurred. Use [named event columns](reports.md#individual-ga4-key-events) for connected reports.
+
 ## Analytics AI
 
 Use the dashboard for direct report reads. When the user asks for an Analytics AI analysis or a shareable answer, require `analytics-ai` in `socialsuite_whoami` and `configuration.analyticsAi` in `socialsuite_analytics_bootstrap`. A completed answer costs 0.5 Social Suite credits and requires a write key and authorization to spend.

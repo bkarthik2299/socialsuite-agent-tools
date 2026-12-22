@@ -21,7 +21,7 @@ export function registerExtensions(server: McpServer) {
     before: z.string().optional(), campaignId: id.optional(),
   }, true);
   tool('get_studio_job', 'Read one Studio job and its output assets by ID, including older jobs. used_credits !== null means settled; inspect error and assets for partial success.', { jobId: id }, true);
-  tool('start_studio_job', 'Start Image Studio generation, background removal, upscaling, expansion, image-to-prompt or prompt enhancement. Spends credits. Reuse the same requestId and settings after an uncertain response to avoid duplicate charges.', {
+  tool('start_studio_job', 'Start Image Studio generation, background removal, upscaling, expansion, image-to-prompt or prompt enhancement. Spends credits. For multiple ratios submit one job per ratio sequentially with distinct request IDs. For a follow-up edit use generate with the selected output storage path in referencePaths and count 1. Reuse the same requestId and settings after an uncertain response to avoid duplicate charges.', {
     requestId: id,
     tool: z.enum(['generate', 'remove', 'upscale', 'expand', 'prompt', 'enhance']),
     settings: z.object({
