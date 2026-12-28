@@ -7,6 +7,7 @@
 | Identify account/org | `socialsuite_whoami` |
 | Discover current models/actions | `socialsuite_get_agent_catalog` |
 | Super AI chats, research, drafts and saving | `socialsuite_super_ai_*`; see [super-ai.md](super-ai.md) |
+| Public post analysis and connected benchmarks | Include links in `socialsuite_super_ai_quote` prompt or pageUrl. Inspect `social` before paid send. Read [social research](super-ai.md#public-posts-and-connected-benchmarks). |
 | Super AI image/document context | Prepared `attachments` on `socialsuite_super_ai_quote`; see [super-ai.md](super-ai.md) |
 | GA4 event counts and connected columns | `socialsuite_analytics_dashboard` with `ga4_key_events`, then `socialsuite_reports_catalog` and `socialsuite_reports_data` |
 | Analytics clients, sources and reports | `socialsuite_analytics_*`; see [analytics.md](analytics.md) |

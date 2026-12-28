@@ -13,6 +13,7 @@ For cloud/SSH/headless clients, use the advertised RFC 8628 device flow: show th
 
 1. Call `socialsuite_whoami`; confirm the account, workspace, permissions and required capabilities.
 2. Call `socialsuite_get_workflow_guide` with `topic: "overview"`, then with the topic for the request: `workflows`, `reports`, `analytics`, `super-ai`, `image-studio`, `tool-map` or `brand-guide`. Follow that release's instructions. Fetch again when starting another workflow; an already loaded guide is not an automatic live update.
+   For public post links or comparisons with a connected account, fetch `super-ai`. Verify the project and social quote before authorizing any generation.
    For notification settings or teammate review requests, fetch `workflows`. Confirm the workspace and the exact recipient and feed before requesting an email. Account security and invitations are separate from activity preferences.
    For individual GA4 key events, fetch both `analytics` and `reports`. Discover the requested property's exact named metrics in `socialsuite_reports_catalog`. Use the aggregate only for combined counts. For multiple image ratios or edits to a selected output, fetch `image-studio` before starting paid jobs.
    For tasks, fetch `workflows` and confirm `task-board-v2` before using pagination, checklists, recurring tasks or bulk changes. Resolve exact task and stage IDs. Selecting cards alone never changes their status.

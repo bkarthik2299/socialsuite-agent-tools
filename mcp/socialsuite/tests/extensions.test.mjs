@@ -24,6 +24,15 @@ test('MCP protocol: discovery, forwarding, validation, errors and signed local u
     if (body.action === 'remove_team_member') {
       res.statusCode = 403; res.end(JSON.stringify({ error: 'Only admins can remove team members.' })); return;
     }
+    if (body.action === 'super_ai_quote' && body.input.pageUrl) {
+      if (body.input.conversationId !== uuid) {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'No access to conversation' }));
+        return;
+      }
+      res.end(JSON.stringify({ result: { social: { links: 2, benchmark: true, video: false, cached: false }, max_credits: 8 } }));
+      return;
+    }
     const result = body.action.startsWith('prepare_')
       ? { signedUrl: `http://127.0.0.1:${http.address().port}/upload`, path: 'org/inputs/test.png', attachment: { id: uuid, name: 'test.png', storagePath: 'org/task/test.png' } }
       : { echoed: body };
@@ -42,6 +51,25 @@ test('MCP protocol: discovery, forwarding, validation, errors and signed local u
       assert.ok(tools.some(t => t.name === `socialsuite_${name}`), name);
     }
     assert.equal(tools.find(t => t.name === 'socialsuite_get_studio_job').annotations.readOnlyHint, true);
+    const quote = tools.find(t => t.name === 'socialsuite_super_ai_quote');
+    assert.match(quote.inputSchema.properties.prompt.description, /five public/);
+    const socialInput = {
+      conversationId: uuid, projectId: uuid, model: 'auto',
+      prompt: 'Compare https://www.instagram.com/reel/EXAMPLE/ and this page with our last 10 Reels.',
+      pageUrl: 'https://www.instagram.com/reel/SECOND/', research: false,
+    };
+    const getQuote = input => client.callTool({ name: quote.name, arguments: input });
+    const estimate = await getQuote(socialInput);
+    assert.deepEqual(calls.at(-1), { action: 'super_ai_quote', input: socialInput });
+    assert.deepEqual(JSON.parse(estimate.content[0].text), {
+      social: { links: 2, benchmark: true, video: false, cached: false }, max_credits: 8,
+    });
+    const deniedQuote = await getQuote({ ...socialInput, conversationId: '22222222-2222-4222-8222-222222222222' });
+    assert.ok(deniedQuote.isError);
+    assert.match(deniedQuote.content[0].text, /No access/);
+    const beforeInvalid = calls.length;
+    assert.ok((await getQuote({ ...socialInput, pageUrl: 'invalid' })).isError);
+    assert.equal(calls.length, beforeInvalid);
     const taskSchema = tools.find(t => t.name === 'socialsuite_update_task').inputSchema;
     assert.ok(taskSchema.properties.updates.properties.assigneeId.description.includes('userId'));
     assert.ok(taskSchema.properties.updates.properties.projectId);

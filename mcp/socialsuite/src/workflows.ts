@@ -47,15 +47,15 @@ export function registerWorkflows(server: McpServer) {
   tool('super_ai_bootstrap', 'List accessible Super AI chats, projects, brands, credits and personal chat state.', {}, true);
   tool('super_ai_health', 'Admin only: check Super AI provider/model and recovery availability without generating content.', {}, true);
   tool('super_ai_create', 'Create a brand/project-aware Super AI chat. Does not generate content.', context);
-  tool('super_ai_thread', 'Read chat history, requests, artifacts and membership. Use after request completion to retrieve drafts and sources.', conversation, true);
+  tool('super_ai_thread', 'Read chat history, requests, artifacts and membership. Use after request completion to retrieve drafts and sources, including social post metadata, reported metrics and availability.', conversation, true);
   tool('super_ai_request', 'Poll a Super AI request, including status, stage, partial text, errors and credit settlement. Poll with a delay until succeeded, failed or canceled; never resend with a new ID after an uncertain result.', { requestId: id }, true);
   tool('super_ai_configure', 'Rename or change project/brand context of an accessible chat; context changes may be blocked while a request runs.', { ...conversation, ...context, title: z.string().trim().min(1).max(180).optional() });
   tool('super_ai_state', 'Set both personal pinned and archived state for a chat. Preserve the current value of the other flag.', { ...conversation, pinned: z.boolean(), archived: z.boolean() });
-  tool('super_ai_quote', 'Estimate credits before generation. Select a model from get_agent_catalog; deep uses Deep Work. Optional attachments contain extracted text and JPEG/PNG/WebP base64 data URLs, not paths/raw documents; confirm the attachment backend rollout first. Inspect returned model because images may select a vision model. Quote does not generate an answer. Refresh expired quotes or changed context before send.', {
-    ...conversation, ...context, prompt: z.string().trim().min(1).max(30000), model: z.string().min(1),
+  tool('super_ai_quote', 'Estimate credits before generation. For social post analysis and connected benchmarks, check returned social scope and max_credits before authorizing send. Select a model from get_agent_catalog; deep uses Deep Work. Optional attachments contain extracted text and JPEG/PNG/WebP base64 data URLs, not paths/raw documents; confirm the attachment backend rollout first. Inspect returned model because images may select a vision model. Quote does not generate an answer. Refresh expired quotes or changed context before send.', {
+    ...conversation, ...context, prompt: z.string().trim().min(1).max(30000).describe('Include up to five public Instagram, TikTok, YouTube, Facebook or X post URLs across prompt and pageUrl. For a connected benchmark ask e.g. Compare this with our last 10 Reels in a project-linked chat.'), model: z.string().min(1),
     specialist: z.enum(['auto', 'research', 'strategy', 'writing', 'google-ads', 'social', 'website']).optional(),
     deep: z.boolean().optional(), research: z.boolean().optional(), researchProvider: z.enum(['tavily', 'sonar']).optional(),
-    pageUrl: z.url().optional(), artifactId: id.optional(),
+    pageUrl: z.url().describe('Read a page. Supported public post links use social analysis automatically. Extra web research is optional.').optional(), artifactId: id.optional(),
     attachments: attachmentsSchema.optional(),
   });
   tool('super_ai_send', 'Accept a Super AI quote and start generation; reserves/spends credits. Use a fresh requestId for a new request; reuse the same requestId and quoteId after an uncertain response. Poll super_ai_request.', { requestId: id, quoteId: id });

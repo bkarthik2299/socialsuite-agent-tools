@@ -5,6 +5,10 @@ import { getGuide } from '../dist/guides.js';
 
 test('every offline workflow reference is available in the matching remote release', async () => {
   const overview = await getGuide('overview');
+  const social = await getGuide('super-ai');
+  const example = JSON.parse(social.markdown.match(/```json\s+([\s\S]*?)```/)[1]);
+  assert.match(example.prompt, /instagram.com.*our last 10 Reels/);
+  assert.match(social.markdown, /social.benchmark/);
   const dashboard = await getGuide('analytics');
   const reports = await getGuide('reports');
   assert.match(dashboard.markdown, /ga4_key_events/);
