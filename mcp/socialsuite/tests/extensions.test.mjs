@@ -53,6 +53,7 @@ test('MCP protocol: discovery, forwarding, validation, errors and signed local u
     assert.equal(tools.find(t => t.name === 'socialsuite_get_studio_job').annotations.readOnlyHint, true);
     const quote = tools.find(t => t.name === 'socialsuite_super_ai_quote');
     assert.match(quote.inputSchema.properties.prompt.description, /five public/);
+    assert.match(quote.inputSchema.properties.model.description, /auto.*superAiModels.choices/);
     const socialInput = {
       conversationId: uuid, projectId: uuid, model: 'auto',
       prompt: 'Compare https://www.instagram.com/reel/EXAMPLE/ and this page with our last 10 Reels.',

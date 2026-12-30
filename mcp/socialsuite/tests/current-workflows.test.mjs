@@ -66,6 +66,8 @@ test('SEO dashboard details return scoped provider rows with dates, warnings and
     assert.deepEqual(rankings.reports.map(row => row.id), ['rankings']);
     assert.deepEqual(rankings.reports[0].data.breakdowns.keywords, [keyword]);
     const named = await call({ ...input, detail: 'ga4_key_events' });
+    assert.deepEqual(requests.at(-1).input, input);
+    assert.deepEqual(named.reports.map(row => row.data.period), [range, previous]);
     assert.deepEqual(named.mappings, [fixture.mappings[0]]);
     assert.deepEqual(named.jobs, [fixture.jobs[0]]);
     assert.deepEqual(named.reports[0].data.ga4KeyEvents, events);

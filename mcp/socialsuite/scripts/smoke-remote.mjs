@@ -30,9 +30,17 @@ if (credential) {
   try {
     await client.connect(new StreamableHTTPClientTransport(endpoint, { requestInit: { headers: { Authorization: `Bearer ${credential}` } } }));
     toolCount = (await client.listTools()).tools.length;
-    for (const [name,args] of [['socialsuite_whoami',{}],['socialsuite_get_workflow_guide',{topic:'overview'}]]) {
+    const guides = ['overview', 'super-ai', 'reports', 'tool-map'];
+    for (const [name,args] of [['socialsuite_whoami',{}],['socialsuite_get_agent_catalog',{}],
+      ...guides.map(topic => ['socialsuite_get_workflow_guide', { topic }])]) {
       const result=await client.callTool({name,arguments:args});
       assert.ok(!result.isError, `${name} failed`);
+      if (args.topic) {
+        const guide = JSON.parse(result.content[0].text);
+        assert.equal(guide.topic, args.topic);
+        assert.equal(guide.connectorVersion, version.connectorVersion);
+        assert.equal(guide.skillVersion, version.skillVersion);
+      }
     }
   } finally { await client.close(); }
 }
