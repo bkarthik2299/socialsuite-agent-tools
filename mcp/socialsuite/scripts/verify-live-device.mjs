@@ -42,7 +42,11 @@ else {
   const mcp = new Client({ name: 'device-release-verification', version: '1.0.0' });
   try {
     await mcp.connect(new StreamableHTTPClientTransport(endpoint, { requestInit: { headers: { Authorization: `Bearer ${result.access_token}` } } }));
-    assert.equal((await mcp.listTools()).tools.length, 155);
+    const names = new Set((await mcp.listTools()).tools.map(tool => tool.name));
+    assert.ok(names.size >= 177);
+    for (const action of ['whoami', 'get_agent_catalog', 'get_workflow_guide', 'super_ai_quote', 'reports_data', 'analytics_dashboard']) {
+      assert.ok(names.has('socialsuite_' + action), 'Missing ' + action);
+    }
     assert.ok(!(await mcp.callTool({ name: 'socialsuite_whoami', arguments: {} })).isError);
     const refresh = await post('/token', { client_id: client.client_id, grant_type: 'refresh_token', refresh_token: result.refresh_token, resource: endpoint.href });
     assert.equal(refresh.status, 200);
