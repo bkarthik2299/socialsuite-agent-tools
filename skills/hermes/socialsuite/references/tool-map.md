@@ -6,10 +6,12 @@
 | --- | --- |
 | Identify account/org | `socialsuite_whoami` |
 | Discover current models/actions | `socialsuite_get_agent_catalog` |
+| Super AI model selection | Discover `socialsuite_get_agent_catalog` choices and verify the resolved `socialsuite_super_ai_quote` model. See [super-ai.md](super-ai.md#model-selection-and-auto-routing) |
 | Super AI chats, research, drafts and saving | `socialsuite_super_ai_*`; see [super-ai.md](super-ai.md) |
 | Public post analysis and connected benchmarks | Include links in `socialsuite_super_ai_quote` prompt or pageUrl. Inspect `social` before paid send. Read [social research](super-ai.md#public-posts-and-connected-benchmarks). |
 | Super AI image/document context | Prepared `attachments` on `socialsuite_super_ai_quote`; see [super-ai.md](super-ai.md) |
-| GA4 event counts and connected columns | `socialsuite_analytics_dashboard` with `ga4_key_events`, then `socialsuite_reports_catalog` and `socialsuite_reports_data` |
+| Verify a date range and KPI | Match `socialsuite_reports_get` bindings to `socialsuite_reports_data` and `socialsuite_analytics_dashboard`. See [reports.md](reports.md#check-a-reported-discrepancy) |
+| GA4 key event counts and connected columns | `socialsuite_analytics_dashboard` with `ga4_key_events`, then `socialsuite_reports_catalog` and `socialsuite_reports_data` |
 | Analytics clients, sources and reports | `socialsuite_analytics_*`; see [analytics.md](analytics.md) |
 | Construct and edit DIY Reports | `socialsuite_reports_list`, `socialsuite_reports_get`, `socialsuite_reports_save`; see [reports.md](reports.md) |
 | Report table orientation | `socialsuite_reports_save` with dataset `layout` set to `horizontal` or `transposed` (Vertical); image snapshots always stay vertical |

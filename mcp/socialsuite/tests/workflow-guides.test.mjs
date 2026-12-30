@@ -9,10 +9,13 @@ test('every offline workflow reference is available in the matching remote relea
   const example = JSON.parse(social.markdown.match(/```json\s+([\s\S]*?)```/)[1]);
   assert.match(example.prompt, /instagram.com.*our last 10 Reels/);
   assert.match(social.markdown, /social.benchmark/);
+  assert.match(social.markdown, /Opus 5.6 requires manual selection/);
   const dashboard = await getGuide('analytics');
   const reports = await getGuide('reports');
   assert.match(dashboard.markdown, /ga4_key_events/);
   assert.match(reports.markdown, /ga4KeyEvent:/);
+  assert.match(reports.markdown, /raw event count can exceed the GA4 key event count/);
+  assert.match(reports.markdown, /manual values do not recalculate/);
   assert.match((await getGuide('image-studio')).markdown, /one `generate` job per distinct ratio/);
   const references = [...overview.markdown.matchAll(/\]\(references\/([\w-]+)\.md(?:#[^)]*)?\)/g)];
   const topics = new Set(references.map(match => match[1]));
